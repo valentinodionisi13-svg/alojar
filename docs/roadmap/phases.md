@@ -18,8 +18,9 @@ Phases: 0 architecture · 1 SaaS core · 2 accommodations · 3 booking engine ·
 | Migrations applied to the Supabase dev project (`alojar-dev`, PostgreSQL 17) | Done 2026-11-11: structure fingerprint identical to the repo, smoke test passed on real Supabase Auth, security advisor clean except 7 intentional notices (RPC functions that re-check authorization) |
 | Auth screens: sign-in, MFA enrollment/challenge, invitation acceptance | Built (smoke-tested on routing); end-to-end test on staging pending |
 | Super Admin screens: organizations, plans, subscriptions, audit | Built: organizations (create, plan, status with MFA step-up, owner invitation, usage), plans (read-only), audit (last 100). Editing plan prices and limits from the UI is not built |
+| Visual design (liquid glass, ADR 0014) | Applied to every Phase 1 screen, CI green |
 | Organization panel: users, roles, property access, properties, settings | Done: shell, properties, users (invite, role, disable, per-property access), settings. Roles are the 4 fixed system roles (custom roles editor deferred by the product owner) |
-| End-to-end tests (Playwright) and staging deployment on Vercel | Playwright suite written (`e2e/`, run with `npm run test:e2e`, data in `supabase/e2e/`); runs in CI against `alojar-dev` (not reachable from the authoring sandbox). Staging with `app.`/`admin.` hosts waits for a domain |
+| End-to-end tests (Playwright) and staging deployment on Vercel | Playwright suite written (`e2e/`, run with `npm run test:e2e`, data in `supabase/e2e/`); runs in CI (17 tests, green) against an ephemeral local Supabase stack. Staging with `app.`/`admin.` hosts waits for a domain |
 
 Phase 1 is closed only when every acceptance criterion is demonstrated on staging.
 

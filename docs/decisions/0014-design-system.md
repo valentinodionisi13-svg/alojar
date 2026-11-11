@@ -1,4 +1,4 @@
-# 0014 — Design system: "Azul tinta"
+# 0014 — Design system: "Azul tinta" with liquid glass
 
 Status: accepted (product owner chose direction E3 on 2026-11-11)
 
@@ -21,3 +21,12 @@ The brand name is provisional (rule 16), so the look must be restyled from one p
 - Status colors (success / warning / danger) are provisional and will be reviewed with real screens.
 - Geist is self-hosted through the `geist` package (approved by the product owner, 2026-11-11),
   loaded with `next/font/local`: no request to Google at runtime.
+
+## Amendment 2026-11-11: liquid glass
+The product owner approved a liquid-glass treatment over the same ink-blue direction.
+- A blurred blue scene sits fixed behind every screen (`body::before` in `globals.css`).
+- Surfaces use the utilities `.glass`, `.glass-soft`, `.glass-input` and `.glass-dark`
+  (translucent gradient, `backdrop-filter` blur, white inner highlight). Primary buttons use `.cta`.
+- The Super Admin menu uses `.glass-dark` so the platform area is recognisable at a glance.
+- Browsers without `backdrop-filter` fall back to near-opaque surfaces.
+- Text contrast stays on the semantic tokens; nothing about permissions or behavior changed.
