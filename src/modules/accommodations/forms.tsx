@@ -188,12 +188,12 @@ export function BlockForm({ targets, defaultFrom }: { targets: BlockTarget[]; de
   const fe = state.fieldErrors ?? {};
   const row = (children: ReactNode) => <div className="grid gap-4 sm:grid-cols-2">{children}</div>;
   return (
-    <form action={action} className="flex flex-col gap-4" noValidate>
+    <form action={action} onReset={() => setTarget(targets[0]?.value ?? "")} className="flex flex-col gap-4" noValidate>
       {state.error ? <Alert>{state.error}</Alert> : null}
       {state.done ? <Alert tone="success">{t("created")}</Alert> : null}
       <div className="flex flex-col gap-1.5">
         <label htmlFor="target" className="text-sm font-medium">{t("target")}</label>
-        <select id="target" name="target" value={target} onChange={(e) => setTarget(e.target.value)} className={selectClass}>
+        <select id="target" name="target" defaultValue={targets[0]?.value} onChange={(e) => setTarget(e.target.value)} className={selectClass}>
           {targets.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
         </select>
       </div>

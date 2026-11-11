@@ -107,6 +107,7 @@ test("a pooled type counts free rooms and refuses to block more than exist", asy
   await expect(page.getByLabel("1 habitación libre", { exact: true }).first()).toBeVisible();
 
   // The form clears itself after a successful save, so fill it in again.
+  await block.getByLabel("Unidad", { exact: true }).selectOption({ label: "Habitación doble (por cantidad)" });
   await block.getByLabel("Cantidad de habitaciones", { exact: true }).fill("2");
   await block.getByLabel("Desde", { exact: true }).fill("2027-01-12");
   await block.getByLabel("Hasta", { exact: true }).fill("2027-01-13");
