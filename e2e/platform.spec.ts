@@ -10,7 +10,7 @@ test("the platform owner enrolls MFA and reaches the admin panel", async ({ page
   await expect(page.getByRole("heading", { name: "Activá la verificación en dos pasos" })).toBeVisible();
 
   await page.getByRole("button", { name: "Generar código QR" }).click();
-  const secret = (await page.locator("code").innerText()).trim();
+  const secret = (await page.locator("code.font-mono").innerText()).trim();
   expect(secret).toMatch(/^[A-Z2-7]{16,}$/);
   await page.getByLabel("Código de 6 dígitos").fill(totp(secret));
   await page.getByRole("button", { name: "Activar verificación" }).click();
