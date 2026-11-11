@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { buttonClass } from "@/components/ui/button";
 import { getMemberContext } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
-import { setPropertyStatus } from "./actions";
+import { setDepositPercent, setPropertyStatus } from "./actions";
 import { NewPropertyForm } from "./forms";
 
 export async function PropertiesScreen() {
@@ -16,7 +16,7 @@ export async function PropertiesScreen() {
   const supabase = await createClient();
   const { data: properties } = await supabase
     .from("properties")
-    .select("id, name, status, currency")
+    .select("id, name, status, currency, deposit_percent")
     .is("archived_at", null)
     .order("name");
 
@@ -42,6 +42,16 @@ export async function PropertiesScreen() {
               <div className="flex flex-col gap-0.5">
                 <span className="font-medium">{p.name}</span>
                 <span className="text-[13px] text-muted">{p.currency}</span>
+                {canManage ? (
+                  <form action={setDepositPercent} className="mt-2 flex flex-wrap items-end gap-2">
+                    <input type="hidden" name="propertyId" value={p.id} />
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor={`deposit-${p.id}`} className="text-[13px] text-muted">{t("deposit")}</label>
+                      <input id={`deposit-${p.id}`} name="percent" type="number" min={0} max={100} step={1} defaultValue={p.deposit_percent} className="min-h-11 w-24 glass-input rounded-control px-3 text-[15px]" />
+                    </div>
+                    <button type="submit" className="min-h-11 px-2 text-sm underline">{t("saveDeposit")}</button>
+                  </form>
+                ) : <span className="text-[13px] text-muted">{t("depositValue", { percent: p.deposit_percent })}</span>}
               </div>
               <div className="flex items-center gap-3">
                 <span className={`rounded-full px-2.5 py-1 text-[13px] ${p.status === "active" ? "bg-success-tint text-success" : "bg-surface text-muted"}`}>

@@ -51,6 +51,19 @@ record. Bookings are created from the panel; the public site for guests is Phase
 | End-to-end story for Phase 3 | Written (`e2e/organization.z-bookings.spec.ts`), runs in CI (green) |
 | Applied to `alojar-dev` and verified | Done; advisor shows only the 4 intentional new notices (`quote_stay`, `create_booking`, `set_booking_status`, `cancel_booking`) |
 
+## Phase 4 — Payments (approved 2026-11-11, in progress)
+
+Scope chosen by the product owner: manual recording first; each client connects its own Mercado Pago later;
+deposit as a percentage set per property. Decisions in ADR 0017.
+
+| Item | Status |
+| --- | --- |
+| Database: payments (immutable, reversals), deposit percentage (migration 9) | Done, 41 SQL checks |
+| Panel: payments section in the booking (paid, balance, deposit, record, reverse); deposit field per property | Built |
+| End-to-end: deposit, partial payment, overpayment refused, reversal | Written, pending CI |
+| Mercado Pago: connect account, payment link, signed webhooks | Not started (validate Mercado Pago first) |
+| Applied to `alojar-dev` | Not yet |
+
 ## Requirements noted for later phases
 
 - **Booking confirmation email** (product owner, 2026-11-11): when a guest completes a booking they receive an

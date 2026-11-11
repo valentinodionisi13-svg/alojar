@@ -21,3 +21,8 @@ export const setStatusSchema = z.object({
 
 export type PropertyFieldErrors = Partial<Record<"name" | "currency", string>>;
 export type PropertyFormState = { error?: string; fieldErrors?: PropertyFieldErrors };
+
+export const depositSchema = z.object({
+  propertyId: z.uuid(),
+  percent: z.coerce.number().int().min(0).max(100),
+});

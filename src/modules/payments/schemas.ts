@@ -1,0 +1,23 @@
+import { z } from "zod";
+
+export const METHODS = ["cash", "transfer", "card", "other"] as const;
+export type PaymentMethod = (typeof METHODS)[number];
+
+export const recordPaymentSchema = z.object({
+  bookingId: z.uuid(),
+  amount: z.string().trim().min(1, { error: "amountInvalid" }),
+  method: z.enum(METHODS, { error: "methodInvalid" }),
+  reference: z.string().trim().max(200, { error: "referenceLong" }).optional(),
+});
+
+export const reversePaymentSchema = z.object({
+  id: z.uuid(),
+  reference: z.string().trim().max(200, { error: "referenceLong" }).optional(),
+});
+
+export type FormState = { error?: string; fieldErrors?: Record<string, string>; done?: boolean };
+
+/** Deposit in minor units: percentage of the total, rounded down to whole minor units. */
+export function depositMinor(totalMinor: number, percent: number): number {
+  return Math.floor((totalMinor * percent) / 100);
+}

@@ -7,7 +7,7 @@ import { AppError, fromDatabaseError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { createClient } from "@/lib/supabase/server";
 import { isValidSlug, slugify } from "@/lib/slug";
-import { createPropertySchema, setStatusSchema, type PropertyFormState } from "./schemas";
+import { createPropertySchema, setStatusSchema, depositSchema, type PropertyFormState } from "./schemas";
 
 export async function createProperty(_prev: PropertyFormState, formData: FormData): Promise<PropertyFormState> {
   // 1. Validate.
@@ -59,6 +59,23 @@ export async function setPropertyStatus(formData: FormData): Promise<void> {
     .select("id");
   if (error) throw fromDatabaseError(error);
   // RLS filters rows silently: no row back means the change did not happen.
+  if (!data?.length) throw new AppError("forbidden");
+  redirect("/propiedades");
+}
+
+export async function setDepositPercent(formData: FormData): Promise<void> {
+  const parsed = depositSchema.safeParse({ propertyId: formData.get("propertyId"), percent: formData.get("percent") });
+  if (!parsed.success) throw new AppError("validation");
+
+  const context = await requirePermission("properties.manage", parsed.data.propertyId);
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("properties")
+    .update({ deposit_percent: parsed.data.percent })
+    .eq("id", parsed.data.propertyId)
+    .eq("organization_id", context.organizationId)
+    .select("id");
+  if (error) throw fromDatabaseError(error);
   if (!data?.length) throw new AppError("forbidden");
   redirect("/propiedades");
 }

@@ -107,7 +107,10 @@
       "nameSlug": "Usá letras o números en el nombre.",
       "currencyInvalid": "Elegí una moneda de la lista.",
       "duplicate": "Ya tenés una propiedad con ese nombre. Probá con otro."
-    }
+    },
+    "deposit": "Seña (%)",
+    "saveDeposit": "Guardar seña",
+    "depositValue": "Seña: {percent}%"
   },
   "users": {
     "title": "Usuarios",
@@ -541,6 +544,52 @@
       "emailInvalid": "Escribí un email válido.",
       "notesLong": "Las notas admiten hasta 1000 caracteres.",
       "reasonLong": "El motivo admite hasta 200 caracteres."
+    }
+  },
+  "payments": {
+    "title": "Pagos",
+    "paid": "Pagado",
+    "balance": "Saldo",
+    "deposit": "Seña ({percent}%)",
+    "unpaid": "Todavía no se registró ningún pago.",
+    "partial": "Hay un pago registrado, pero falta cubrir la seña.",
+    "depositCovered": "La seña está cubierta. Queda un saldo por cobrar.",
+    "settled": "La reserva está pagada por completo.",
+    "cancelledWithPayments": "La reserva está cancelada y tiene pagos registrados. Si corresponde devolverlos, anulá cada pago para dejar el registro.",
+    "none": "Todavía no hay pagos en esta reserva.",
+    "paymentLabel": "Pago",
+    "reversedLabel": "Pago anulado",
+    "reversalLabel": "Anulación",
+    "methods": {
+      "cash": "Efectivo",
+      "transfer": "Transferencia",
+      "card": "Tarjeta",
+      "other": "Otro"
+    },
+    "form": {
+      "title": "Registrar un pago",
+      "amount": "Monto",
+      "method": "Medio de pago",
+      "reference": "Referencia (opcional)",
+      "referenceHint": "Por ejemplo: número de transferencia o quién entregó el dinero.",
+      "submit": "Registrar pago",
+      "saved": "Pago registrado."
+    },
+    "reverse": {
+      "reason": "Motivo de la anulación (opcional)",
+      "submit": "Anular pago"
+    },
+    "errors": {
+      "exceeds_balance": "El monto supera el saldo de la reserva.",
+      "invalid_amount": "Escribí un monto mayor a cero.",
+      "amountInvalid": "Escribí un monto válido, por ejemplo 85.000 o 85.000,50.",
+      "invalid_method": "Elegí un medio de pago de la lista.",
+      "methodInvalid": "Elegí un medio de pago de la lista.",
+      "booking_cancelled": "La reserva está cancelada: no admite nuevos pagos.",
+      "already_reversed": "Ese pago ya fue anulado.",
+      "organization_suspended": "La organización está suspendida y no admite cambios.",
+      "referenceLong": "La referencia admite hasta 200 caracteres.",
+      "invalidValue": "Revisá este dato."
     }
   }
 }

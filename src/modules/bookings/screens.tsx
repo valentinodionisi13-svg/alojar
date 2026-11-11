@@ -7,6 +7,7 @@ import { Field } from "@/components/ui/field";
 import { getMemberContext, type MemberContext } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, formatDay, formatMoney, parseRange, todayIn } from "@/modules/accommodations";
+import { PaymentsSection } from "@/modules/payments";
 import { BookingForm, CancelForm, CheckInButton, CheckOutButton } from "./forms";
 import { VIEWS, VIEW_STATUS, isoDate, stayQuerySchema, type BookingStatus, type View } from "./schemas";
 
@@ -298,6 +299,8 @@ export async function BookingScreen({ params }: { params: Promise<{ id: string }
   if (!data) notFound();
   const b = data as unknown as Detail;
   const nights = (nightRows ?? []) as { night: string; price_minor: number }[];
+  const { data: propertyRow } = await supabase.from("properties").select("deposit_percent").eq("id", b.property_id).maybeSingle();
+  const depositPercent = Number((propertyRow as { deposit_percent: number } | null)?.deposit_percent ?? 30);
   const canCheck = context.permissions.has("checkin.manage");
   const canCancel = context.permissions.has("bookings.cancel");
   const stamp = (iso: string | null) =>
@@ -347,6 +350,16 @@ export async function BookingScreen({ params }: { params: Promise<{ id: string }
           ))}
         </ul>
       </section>
+
+      <PaymentsSection
+        bookingId={b.id}
+        status={b.status}
+        totalMinor={b.total_minor}
+        currency={b.currency}
+        depositPercent={depositPercent}
+        canRecord={context.permissions.has("payments.record")}
+        canRefund={context.permissions.has("payments.refund")}
+      />
 
       {b.status === "cancelled" ? (
         <section className="glass-soft flex flex-col gap-1 rounded-panel p-6">

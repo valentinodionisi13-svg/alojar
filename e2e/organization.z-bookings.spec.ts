@@ -113,6 +113,43 @@ test("a person without a phone cannot book and a past date is refused", async ({
   await context.close();
 });
 
+test("payments: deposit setting, partial payment, overpayment refused, reversal", async ({ browser }) => {
+  const { context, page } = await owner(browser, users.ownerA);
+
+  await page.goto(`${APP}/propiedades`);
+  await page.getByLabel("Seña (%)", { exact: true }).fill("50");
+  await page.getByRole("button", { name: "Guardar seña" }).click();
+  await expect(page.getByLabel("Seña (%)", { exact: true })).toHaveValue("50");
+
+  await page.goto(`${APP}${firstPath}`);
+  await expect(page.getByText("Seña (50%)")).toBeVisible();
+  await expect(page.getByText("$ 75.000", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("paid-total")).toHaveText("$ 0");
+  await expect(page.getByTestId("payment-state")).toHaveText("Todavía no se registró ningún pago.");
+
+  await page.getByLabel("Monto", { exact: true }).fill("75.000");
+  await page.getByRole("button", { name: "Registrar pago" }).click();
+  await expect(page.getByTestId("paid-total")).toHaveText("$ 75.000");
+  await expect(page.getByTestId("balance-total")).toHaveText("$ 75.000");
+  await expect(page.getByTestId("payment-state")).toHaveText("La seña está cubierta. Queda un saldo por cobrar.");
+
+  await page.getByLabel("Monto", { exact: true }).fill("200.000");
+  await page.getByRole("button", { name: "Registrar pago" }).click();
+  await expect(page.getByText("El monto supera el saldo de la reserva.")).toBeVisible();
+
+  await page.getByLabel("Motivo de la anulación (opcional)", { exact: true }).fill("Se cargó mal");
+  await page.getByRole("button", { name: "Anular pago" }).click();
+  await expect(page.getByTestId("paid-total")).toHaveText("$ 0");
+  await expect(page.getByText("Pago anulado")).toBeVisible();
+  await expect(page.getByText("Anulación", { exact: true })).toBeVisible();
+
+  await page.getByLabel("Monto", { exact: true }).fill("150.000");
+  await page.getByRole("button", { name: "Registrar pago" }).click();
+  await expect(page.getByTestId("balance-total")).toHaveText("$ 0");
+  await expect(page.getByTestId("payment-state")).toHaveText("La reserva está pagada por completo.");
+  await context.close();
+});
+
 test("check in, check out and the calendar", async ({ browser }) => {
   const { context, page } = await owner(browser, users.ownerA);
   await page.goto(`${APP}${firstPath}`);
