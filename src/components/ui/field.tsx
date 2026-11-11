@@ -5,17 +5,20 @@ export function Field({
   name,
   error,
   hint,
+  id: idProp,
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & { label: string; name: string; error?: string; hint?: string }) {
-  const errorId = `${name}-error`;
-  const hintId = `${name}-hint`;
+  // The id defaults to the field name; pass one when two forms on a page share a name.
+  const id = idProp ?? name;
+  const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={name} className="text-sm font-medium">
+      <label htmlFor={id} className="text-sm font-medium">
         {label}
       </label>
       <input
-        id={name}
+        id={id}
         name={name}
         aria-invalid={error ? true : undefined}
         aria-describedby={[error ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ") || undefined}

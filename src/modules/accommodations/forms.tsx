@@ -121,7 +121,7 @@ export function AddUnitForm({ unitTypeId }: { unitTypeId: string }) {
   return (
     <form action={action} className="flex flex-wrap items-end gap-3" noValidate>
       <input type="hidden" name="unitTypeId" value={unitTypeId} />
-      <div className="min-w-48 flex-1"><Field label={t("name")} name="name" required maxLength={80} error={state.fieldErrors?.name} /></div>
+      <div className="min-w-48 flex-1"><Field label={t("name")} name="name" id="unit-name" required maxLength={80} error={state.fieldErrors?.name} /></div>
       <Button type="submit" disabled={pending}>{t("add")}</Button>
       {state.error ? <div className="w-full"><Alert>{state.error}</Alert></div> : null}
     </form>
@@ -147,8 +147,8 @@ export function BaseRateForm({ unitTypeId, price, minNights }: { unitTypeId: str
   return (
     <form action={action} className="flex flex-wrap items-end gap-3" noValidate>
       <input type="hidden" name="unitTypeId" value={unitTypeId} />
-      <div className="w-44"><Field label={t("pricePerNight")} name="price" inputMode="decimal" defaultValue={price} error={state.fieldErrors?.price} /></div>
-      <div className="w-36"><Field label={t("minNights")} name="minNights" type="number" min={1} max={365} defaultValue={minNights} error={state.fieldErrors?.minNights} /></div>
+      <div className="w-44"><Field label={t("pricePerNight")} name="price" id="base-price" inputMode="decimal" defaultValue={price} error={state.fieldErrors?.price} /></div>
+      <div className="w-36"><Field label={t("minNights")} name="minNights" id="base-minNights" type="number" min={1} max={365} defaultValue={minNights} error={state.fieldErrors?.minNights} /></div>
       <Button type="submit" variant="secondary" disabled={pending}>{t("saveBase")}</Button>
       <Status state={state} saved={t("saved")} />
     </form>
@@ -164,7 +164,7 @@ export function SeasonForm({ unitTypeId }: { unitTypeId: string }) {
       <input type="hidden" name="unitTypeId" value={unitTypeId} />
       {state.error ? <Alert>{state.error}</Alert> : null}
       {state.done ? <Alert tone="success">{t("seasonAdded")}</Alert> : null}
-      <Field label={t("seasonName")} name="name" required maxLength={80} hint={t("seasonNameHint")} error={fe.name} />
+      <Field label={t("seasonName")} name="name" id="season-name" required maxLength={80} hint={t("seasonNameHint")} error={fe.name} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("from")} name="from" type="date" required error={fe.from} />
         <Field label={t("to")} name="to" type="date" required hint={t("toHint")} error={fe.to} />
