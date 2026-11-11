@@ -1,0 +1,16 @@
+{
+  "common": {
+    "loading": "Cargando…",
+    "notFound": "No encontramos esta página."
+  },
+  "errors": {
+    "generic": "Algo salió mal. Si necesitás ayuda, pasanos este código: {reference}",
+    "forbidden": "No tenés permiso para hacer esto.",
+    "planLimitReached": "Llegaste al límite de tu plan.",
+    "organizationSuspended": "La cuenta está suspendida. Podés ver tus datos pero no modificarlos."
+  },
+  "home": {
+    "title": "{brand}",
+    "tagline": "Plataforma en construcción."
+  }
+}

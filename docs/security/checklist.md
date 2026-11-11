@@ -1,0 +1,30 @@
+# Security checklist
+
+Each control names the test that proves it. A control without a test is not done.
+
+| Control | Where | Test |
+| --- | --- | --- |
+| RLS enabled on every public table | migration 3 | `phase1_core.sql` "rls: every table…" |
+| No cross-organization reads | RLS | `phase1_core.sql` "isolation: member of A reads 0 rows of B in <table>" (every tenant table) |
+| No cross-organization writes | RLS + composite FKs | `phase1_core.sql` "isolation: A cannot…", "integrity: …composite FK" |
+| anon has no access | grants | `phase1_core.sql` "isolation: anon has no access to <table>" |
+| Permission resolution and overrides | `private.has_permission` | `phase1_core.sql` "permissions: …", "overrides: …" |
+| Property scoping | `property_access` | `phase1_core.sql` "property access: …" |
+| No privilege escalation | policies | `phase1_core.sql` "escalation: …" |
+| Single platform owner, MFA, step-up | `platform_owner`, `is_platform_owner`, `recent_mfa` | `phase1_core.sql` "platform: …", "step-up: …" |
+| No impersonation | policies | `phase1_core.sql` "platform: owner cannot read tenant…" |
+| Suspension = read-only; deactivation = no access | `org_is_writable`, `current_org_id` | `phase1_core.sql` "suspension: …", "deactivation: …" |
+| Plan limits from data | triggers | `phase1_core.sql` "plan limits: …" |
+| Invitation tokens hashed, single use, email-bound | `accept_invitation` | `phase1_core.sql` "invitations: …" |
+| Audit trail, append-only, no personal data | triggers | `phase1_core.sql` "audit: …" |
+| Area isolation by host | `src/lib/hosts.ts`, `src/proxy.ts` | `src/lib/hosts.test.ts` |
+| Logs carry no personal or financial data | `src/lib/logger.ts` | `src/lib/logger.test.ts` |
+| Service-role client restricted | ESLint `no-restricted-imports` | `npm run lint` |
+| Brand not hardcoded | `src/config/brand.ts` | `src/config/brand.test.ts` |
+| Permission catalog in sync with database | `src/modules/access` | `permissions.test.ts` |
+
+## Pending before real customers
+
+- MFA on Supabase, Vercel, GitHub, domain registrar accounts.
+- Break-glass procedure for the platform owner (lost MFA, compromised account).
+- External security review. Terms of service and privacy policy reviewed by a lawyer.

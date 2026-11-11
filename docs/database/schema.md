@@ -1,0 +1,50 @@
+# Database
+
+Migrations: `supabase/migrations/` (versioned, never edited once applied).
+Tests: `supabase/tests/` (`npm run test:db`).
+
+## Conventions
+
+- `uuid` primary keys; `created_at` / `updated_at`.
+- Every business table: `organization_id` + RLS + leak test.
+- Composite foreign keys `(organization_id, id)` between business tables.
+- Money: `*_minor bigint` + `currency char(3)`.
+- States as `text` with `CHECK`.
+- Helper functions live in schema `private` (not exposed by the API), `SECURITY DEFINER`, `search_path = ''`.
+- `anon` has no table privileges. `authenticated` gets column-level grants: protected columns
+  (status, ids, flags, token hashes) are unreachable even when a row policy allows the write.
+
+## Phase 1 tables
+
+| Domain | Tables |
+| --- | --- |
+| Platform | `plans`, `plan_features`, `platform_owner` |
+| Organizations and billing | `organizations`, `subscriptions`, `subscription_payments` |
+| Access | `profiles`, `permissions`, `roles`, `role_permissions`, `memberships`, `membership_permissions`, `invitations` |
+| Properties | `properties`, `property_access` |
+| Audit | `audit_log` (append-only) |
+
+## Authorization helpers (`private`)
+
+| Function | Meaning |
+| --- | --- |
+| `current_org_id()` | Organization of the caller's active membership (null if deactivated) |
+| `has_permission(key)` | Owner role, then explicit deny, then explicit grant, then role |
+| `can_access_property(id)` / `property_in_scope(id)` | `all_properties` or a `property_access` row |
+| `org_is_writable()` | Organization status is `active` (suspended = read-only) |
+| `role_assignable(role)` / `membership_manageable(m)` | Anti-escalation: you only hand out what you hold; only owners touch owners |
+| `is_platform_owner()` | Caller is the single owner AND the session is aal2 |
+| `recent_mfa(interval)` | Step-up for critical platform operations |
+| `plan_limit(org, key)` | Numeric plan limit, null = unlimited |
+
+## RPC (`public`)
+
+`platform_create_organization`, `platform_set_organization_status`, `platform_invite_organization_owner`,
+`platform_organization_usage`, `create_invitation`, `accept_invitation`, `my_permissions`.
+Each re-checks authorization itself.
+
+## Integrity triggers
+
+Plan limits (`max_properties`, `max_users`), last owner protection, owner/membership separation,
+immutable system roles, single immutable platform owner row, append-only audit log, row-change auditing
+with personal data redacted.
