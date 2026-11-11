@@ -48,8 +48,8 @@ record. Bookings are created from the panel; the public site for guests is Phase
 | Database: guests, bookings, booking_nights, quote/create/status/cancel functions (migration 8, ADR 0016) | Done, 87 SQL checks |
 | Panel: bookings list (by state, arrivals and departures today), new booking with price, booking detail with check-in, check-out and cancel | Built |
 | Calendar bars show the guest and open the booking | Built |
-| End-to-end story for Phase 3 | Written (`e2e/organization.z-bookings.spec.ts`), pending CI |
-| Applied to `alojar-dev` and verified | Not yet |
+| End-to-end story for Phase 3 | Written (`e2e/organization.z-bookings.spec.ts`), runs in CI (green) |
+| Applied to `alojar-dev` and verified | Done; advisor shows only the 4 intentional new notices (`quote_stay`, `create_booking`, `set_booking_status`, `cancel_booking`) |
 
 ## Requirements noted for later phases
 
