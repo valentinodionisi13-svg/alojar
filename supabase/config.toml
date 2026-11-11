@@ -1,0 +1,22 @@
+# Local Supabase stack, used only by the CI browser tests (supabase start).
+# Hosted projects are configured in the Supabase dashboard, not here.
+project_id = "alojar"
+
+[api]
+port = 54321
+schemas = ["public"]
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+site_url = "http://app.alojar.localhost:3100"
+enable_signup = true
+
+[auth.email]
+enable_confirmations = false
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true

@@ -33,18 +33,26 @@ jobs:
       - run: npm run build
 
   e2e:
-    # Browser tests against the shared dev Supabase project (public URL and publishable key only).
+    # Browser tests against a throwaway local Supabase (migrations + seed), rebuilt on every run.
     runs-on: ubuntu-latest
     needs: checks
-    env:
-      NEXT_PUBLIC_SUPABASE_URL: https://eghvgpkjcjdfhjpoiftl.supabase.co
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_a8cYgW3x_4Dt8FTSX-OFQg_ryHyvyOs
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit
+      - run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/e2e/seed.sql
+      - run: |
+          supabase status -o env > /tmp/supabase.env
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(grep '^API_URL=' /tmp/supabase.env | cut -d= -f2- | tr -d '\"')" >> "$GITHUB_ENV"
+          KEY=$(grep '^PUBLISHABLE_KEY=' /tmp/supabase.env | cut -d= -f2- | tr -d '\"')
+          [ -n "$KEY" ] || KEY=$(grep '^ANON_KEY=' /tmp/supabase.env | cut -d= -f2- | tr -d '\"')
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$KEY" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: E2E_CHROMIUM=1 npm run test:e2e

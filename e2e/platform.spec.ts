@@ -57,6 +57,7 @@ test.describe("with the platform session", () => {
     const context = await browser.newContext();
     const owner = await context.newPage();
     await signIn(owner, APP, users.ownerA);
+    await expect(owner).toHaveURL(`${APP}/`);
     await owner.goto(`${APP}/ajustes`);
     await owner.getByLabel("Nombre de contacto").fill("No debería guardarse");
     await owner.getByRole("button", { name: "Guardar cambios" }).click();
