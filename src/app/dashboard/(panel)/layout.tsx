@@ -15,7 +15,11 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   const t = await getTranslations("nav");
 
   const items: NavItem[] = [{ href: "/", label: t("home") }];
-  if (context.permissions.has("properties.view")) items.push({ href: "/propiedades", label: t("properties") });
+  if (context.permissions.has("properties.view")) {
+    items.push({ href: "/calendario", label: t("calendar") });
+    items.push({ href: "/alojamientos", label: t("accommodations") });
+    items.push({ href: "/propiedades", label: t("properties") });
+  }
 
   if (context.permissions.has("users.manage")) items.push({ href: "/usuarios", label: t("users") });
   if (context.permissions.has("organization.manage")) items.push({ href: "/ajustes", label: t("settings") });

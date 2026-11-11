@@ -40,7 +40,7 @@ export function fromDatabaseError(error: { code?: string; message?: string }): A
   }
   if (message.includes("mfa_reauthentication_required")) return new AppError("mfa_required");
   if (error.code === "42501" || message === "forbidden") return new AppError("forbidden");
-  if (error.code === "23505") return new AppError("conflict");
+  if (error.code === "23505" || error.code === "23P01") return new AppError("conflict");
   if (error.code === "P0001") return new AppError("validation", message);
   return new AppError("internal");
 }
