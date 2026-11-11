@@ -11,7 +11,7 @@ import { InviteOwnerForm, NewOrganizationForm } from "./forms";
 const statusTone = {
   active: "bg-success-tint text-success",
   suspended: "bg-warning-tint text-warning",
-  deactivated: "bg-surface text-muted",
+  deactivated: "bg-white/60 text-muted",
 } as const;
 type OrgStatus = keyof typeof statusTone;
 
