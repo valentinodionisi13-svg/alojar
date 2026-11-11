@@ -18,7 +18,7 @@ export function NewOrganizationForm({ plans }: { plans: { code: string; name: st
       <Field label={t("name")} name="name" required maxLength={120} error={state.fieldErrors?.name} />
       <div className="flex flex-col gap-1.5">
         <label htmlFor="planCode" className="text-sm font-medium">{t("plan")}</label>
-        <select id="planCode" name="planCode" required defaultValue={plans[0]?.code} className="min-h-11 rounded-control border border-line bg-background px-3 text-[15px]">
+        <select id="planCode" name="planCode" required defaultValue={plans[0]?.code} className="min-h-11 glass-input rounded-control px-3 text-[15px]">
           {plans.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
         </select>
         {state.fieldErrors?.planCode ? <p className="text-[13px] text-danger">{state.fieldErrors.planCode}</p> : null}
@@ -38,11 +38,11 @@ export function InviteOwnerForm({ organizationId }: { organizationId: string }) 
   const [state, action, pending] = useActionState<InviteOwnerState, FormData>(inviteOwner, {});
   if (state.link) {
     return (
-      <div className="flex max-w-xl flex-col gap-3 rounded-panel bg-accent-tint p-5">
+      <div className="flex max-w-xl flex-col gap-3 glass rounded-panel p-5">
         <h3 className="font-semibold">{t("linkTitle")}</h3>
         <p className="text-[15px]">{t("linkIntro")}</p>
         <input readOnly value={state.link} aria-label={t("linkTitle")} onFocus={(e) => e.currentTarget.select()}
-          className="min-h-11 rounded-control border border-line bg-background px-3 font-mono text-[13px]" />
+          className="min-h-11 glass-input rounded-control px-3 font-mono text-[13px]" />
       </div>
     );
   }

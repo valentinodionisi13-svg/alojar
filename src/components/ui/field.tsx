@@ -19,7 +19,7 @@ export function Field({
         name={name}
         aria-invalid={error ? true : undefined}
         aria-describedby={[error ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ") || undefined}
-        className="min-h-11 rounded-control border border-line bg-background px-3 text-[15px] aria-[invalid=true]:border-danger"
+        className="min-h-11 glass-input rounded-control px-3 text-[15px] aria-[invalid=true]:border-danger"
         {...props}
       />
       {hint ? (

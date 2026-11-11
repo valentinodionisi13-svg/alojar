@@ -37,12 +37,12 @@ export async function OrganizationsScreen() {
         <Link href="/organizaciones/nueva" className={buttonClass("primary")}>{t("new")}</Link>
       </header>
       {!orgs?.length ? (
-        <p className="rounded-panel bg-surface p-6 font-medium">{t("empty")}</p>
+        <p className="glass-soft rounded-panel p-6 font-medium">{t("empty")}</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-line rounded-panel border border-line">
+        <ul className="flex flex-col divide-y divide-line glass rounded-panel">
           {orgs.map((o) => (
             <li key={o.id}>
-              <Link href={`/organizaciones/${o.id}`} className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-5 py-4 hover:bg-surface">
+              <Link href={`/organizaciones/${o.id}`} className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-5 py-4 hover:bg-white/40">
                 <div className="flex flex-col gap-0.5">
                   <span className="font-medium">{o.name}</span>
                   <span className="text-[13px] text-muted">{planByOrg.get(o.id) ?? "—"}</span>
@@ -104,9 +104,9 @@ export async function OrganizationDetailScreen({ params }: { params: Promise<{ i
         <section aria-labelledby="usage" className="flex flex-col gap-3">
           <h2 id="usage" className="text-lg font-semibold">{t("usage")}</h2>
           <dl className="grid max-w-xl grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-panel bg-surface p-4"><dt className="text-[13px] text-muted">{t("properties")}</dt><dd className="text-lg font-semibold">{limit(usage.properties, usage.max_properties)}</dd></div>
-            <div className="rounded-panel bg-surface p-4"><dt className="text-[13px] text-muted">{t("users")}</dt><dd className="text-lg font-semibold">{limit(usage.users, usage.max_users)}</dd></div>
-            <div className="rounded-panel bg-surface p-4"><dt className="text-[13px] text-muted">{t("pending")}</dt><dd className="text-lg font-semibold">{usage.pending_invitations}</dd></div>
+            <div className="glass-soft rounded-panel p-4"><dt className="text-[13px] text-muted">{t("properties")}</dt><dd className="text-lg font-semibold">{limit(usage.properties, usage.max_properties)}</dd></div>
+            <div className="glass-soft rounded-panel p-4"><dt className="text-[13px] text-muted">{t("users")}</dt><dd className="text-lg font-semibold">{limit(usage.users, usage.max_users)}</dd></div>
+            <div className="glass-soft rounded-panel p-4"><dt className="text-[13px] text-muted">{t("pending")}</dt><dd className="text-lg font-semibold">{usage.pending_invitations}</dd></div>
           </dl>
         </section>
       ) : null}
@@ -117,7 +117,7 @@ export async function OrganizationDetailScreen({ params }: { params: Promise<{ i
           <input type="hidden" name="organizationId" value={org.id} />
           <div className="flex flex-col gap-1.5">
             <label htmlFor="planId" className="text-sm font-medium">{t("plan")}</label>
-            <select id="planId" name="planId" defaultValue={sub?.plan_id} className="min-h-11 rounded-control border border-line bg-background px-3 text-[15px]">
+            <select id="planId" name="planId" defaultValue={sub?.plan_id} className="min-h-11 glass-input rounded-control px-3 text-[15px]">
               {(plans ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </div>
@@ -173,7 +173,7 @@ export async function PlansScreen() {
       </header>
       <ul className="grid gap-4 md:grid-cols-3">
         {(plans ?? []).map((p) => (
-          <li key={p.id} className="flex flex-col gap-4 rounded-panel border border-line p-5">
+          <li key={p.id} className="flex flex-col gap-4 glass rounded-panel p-5">
             <div className="flex flex-col gap-1">
               <h2 className="text-lg font-semibold">{p.name}</h2>
               {p.description ? <p className="text-[15px] text-muted">{p.description}</p> : null}
@@ -215,9 +215,9 @@ export async function AuditScreen() {
         <p className="text-[15px] text-muted">{t("intro")}</p>
       </header>
       {!rows?.length ? (
-        <p className="rounded-panel bg-surface p-6 font-medium">{t("empty")}</p>
+        <p className="glass-soft rounded-panel p-6 font-medium">{t("empty")}</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-line rounded-panel border border-line">
+        <ul className="flex flex-col divide-y divide-line glass rounded-panel">
           {rows.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
               <div className="flex flex-col gap-0.5">

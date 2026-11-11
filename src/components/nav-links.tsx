@@ -16,10 +16,10 @@ export function NavLinks({ items }: { items: NavItem[] }) {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`flex min-h-11 items-center rounded-control px-3 text-[15px] transition-colors ${
+            className={`flex min-h-11 items-center rounded-full px-4 text-[15px] transition-colors ${
               active
-                ? "bg-background font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.06),0_0_0_1px_var(--ring-soft)]"
-                : "text-foreground-soft hover:bg-background"
+                ? "glass font-semibold"
+                : "text-foreground-soft hover:bg-white/50"
             }`}
           >
             {item.label}

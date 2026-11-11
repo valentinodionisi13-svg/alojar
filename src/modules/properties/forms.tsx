@@ -19,7 +19,7 @@ export function NewPropertyForm() {
       {CURRENCIES.length > 1 ? (
         <div className="flex flex-col gap-1.5">
           <label htmlFor="currency" className="text-sm font-medium">{t("currency")}</label>
-          <select id="currency" name="currency" defaultValue={CURRENCIES[0]} className="min-h-11 rounded-control border border-line bg-background px-3 text-[15px]">
+          <select id="currency" name="currency" defaultValue={CURRENCIES[0]} className="min-h-11 glass-input rounded-control px-3 text-[15px]">
             {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
           {state.fieldErrors?.currency ? <p className="text-[13px] text-danger">{state.fieldErrors.currency}</p> : null}

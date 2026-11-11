@@ -40,7 +40,7 @@ export async function UsersScreen() {
 
       <section aria-labelledby="members" className="flex flex-col gap-3">
         <h2 id="members" className="text-lg font-semibold">{t("members")}</h2>
-        <ul className="flex flex-col divide-y divide-line rounded-panel border border-line">
+        <ul className="flex flex-col divide-y divide-line glass rounded-panel">
           {(members ?? []).map((m) => {
             const profile = profileOf.get(m.user_id);
             const self = m.user_id === context.userId;
@@ -61,7 +61,7 @@ export async function UsersScreen() {
                     <>
                       <form action={setMemberRole} className="flex items-center gap-2">
                         <input type="hidden" name="membershipId" value={m.id} />
-                        <select name="roleId" defaultValue={m.role_id} aria-label={t("changeRole")} className="min-h-11 rounded-control border border-line bg-background px-2 text-sm">
+                        <select name="roleId" defaultValue={m.role_id} aria-label={t("changeRole")} className="min-h-11 glass-input rounded-control px-2 text-sm">
                           {roleOptions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                         </select>
                         <button type="submit" className="min-h-11 px-2 text-sm underline">{t("saveRole")}</button>
@@ -84,7 +84,7 @@ export async function UsersScreen() {
       {invitations?.length ? (
         <section aria-labelledby="pending" className="flex flex-col gap-3">
           <h2 id="pending" className="text-lg font-semibold">{t("invitations")}</h2>
-          <ul className="flex flex-col divide-y divide-line rounded-panel border border-line">
+          <ul className="flex flex-col divide-y divide-line glass rounded-panel">
             {invitations.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
                 <div className="flex flex-col gap-0.5">

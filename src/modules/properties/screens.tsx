@@ -31,12 +31,12 @@ export async function PropertiesScreen() {
       </header>
 
       {!properties?.length ? (
-        <div className="flex flex-col gap-1 rounded-panel bg-surface p-6">
+        <div className="flex flex-col gap-1 glass-soft rounded-panel p-6">
           <p className="font-medium">{t("empty")}</p>
           {canManage ? <p className="text-[15px] text-muted">{t("emptyAction")}</p> : null}
         </div>
       ) : (
-        <ul className="flex flex-col divide-y divide-line rounded-panel border border-line">
+        <ul className="flex flex-col divide-y divide-line glass rounded-panel">
           {properties.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
               <div className="flex flex-col gap-0.5">

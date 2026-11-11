@@ -17,11 +17,11 @@ export function InviteForm({ roles, properties }: { roles: Option[]; properties:
 
   if (state.link) {
     return (
-      <div className="flex max-w-xl flex-col gap-3 rounded-panel bg-accent-tint p-5">
+      <div className="flex max-w-xl flex-col gap-3 glass rounded-panel p-5">
         <h3 className="font-semibold">{t("linkTitle")}</h3>
         <p className="text-[15px]">{t("linkIntro")}</p>
         <input readOnly value={state.link} aria-label={t("linkTitle")} onFocus={(e) => e.currentTarget.select()}
-          className="min-h-11 rounded-control border border-line bg-background px-3 font-mono text-[13px]" />
+          className="min-h-11 glass-input rounded-control px-3 font-mono text-[13px]" />
         <p className="text-[13px] text-muted">{t("expires")}</p>
       </div>
     );
@@ -33,7 +33,7 @@ export function InviteForm({ roles, properties }: { roles: Option[]; properties:
       <Field label={t("email")} name="email" type="email" autoComplete="off" required error={state.fieldErrors?.email} />
       <div className="flex flex-col gap-1.5">
         <label htmlFor="roleId" className="text-sm font-medium">{t("role")}</label>
-        <select id="roleId" name="roleId" required defaultValue="" className="min-h-11 rounded-control border border-line bg-background px-3 text-[15px]">
+        <select id="roleId" name="roleId" required defaultValue="" className="min-h-11 glass-input rounded-control px-3 text-[15px]">
           <option value="" disabled>—</option>
           {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
