@@ -15,7 +15,7 @@ Phases: 0 architecture · 1 SaaS core · 2 accommodations · 3 booking engine ·
 | Audit log | Done |
 | Database tests (isolation, permissions, escalation, limits, audit) | Done: `npm run test:db` |
 | App skeleton: brand config, i18n, Supabase clients, auth context, host proxy, logger, errors | Done |
-| Apply migrations to the Supabase dev project and re-run tests there | Pending |
+| Migrations applied to the Supabase dev project (`alojar-dev`, PostgreSQL 17) | Done 2026-11-11: structure fingerprint identical to the repo, smoke test passed on real Supabase Auth, security advisor clean except 7 intentional notices (RPC functions that re-check authorization) |
 | Auth screens: sign-in, MFA enrollment/challenge, invitation acceptance | Pending |
 | Super Admin screens: organizations, plans, subscriptions, audit | Pending |
 | Organization panel: users, roles, property access, properties, settings | Pending |
