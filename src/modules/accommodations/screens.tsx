@@ -304,11 +304,19 @@ export async function CalendarScreen({ searchParams }: { searchParams: Search })
   const [{ data: typeRows }, { data: unitRows }, { data: occRows }] = await Promise.all([
     supabase.from("unit_types").select("id, name, kind, sort_order").eq("property_id", property.id).eq("status", "active").is("archived_at", null).order("sort_order").order("name"),
     supabase.from("units").select("id, unit_type_id, name, sort_order").eq("property_id", property.id).eq("status", "active").is("archived_at", null).order("sort_order").order("name"),
-    supabase.from("unit_occupancy").select("id, unit_id, stay, kind, reason").eq("property_id", property.id).eq("active", true).overlaps("stay", `[${monday},${weekEnd})`),
+    supabase.from("unit_occupancy").select("id, unit_id, stay, kind, reason, booking_id").eq("property_id", property.id).eq("active", true).overlaps("stay", `[${monday},${weekEnd})`),
   ]);
   const types = (typeRows ?? []) as Pick<UnitType, "id" | "name" | "kind">[];
   const units = (unitRows ?? []) as Unit[];
-  const occupancy = (occRows ?? []).flatMap((o) => { const span = parseRange(o.stay as string); return span ? [{ id: o.id as string, unitId: o.unit_id as string, span, kind: o.kind as string, reason: (o.reason as string | null) ?? null }] : []; });
+  const occupancy = (occRows ?? []).flatMap((o) => { const span = parseRange(o.stay as string); return span ? [{ id: o.id as string, unitId: o.unit_id as string, span, kind: o.kind as string, reason: (o.reason as string | null) ?? null, bookingId: (o.booking_id as string | null) ?? null }] : []; });
+
+  // Booking bars show the guest and open the booking; people without booking access just see "reserved".
+  const bookingIds = occupancy.flatMap((o) => (o.bookingId ? [o.bookingId] : []));
+  const guestOf = new Map<string, string>();
+  if (bookingIds.length && context.permissions.has("bookings.view")) {
+    const { data: bookingRows } = await supabase.from("bookings").select("id, guests(full_name)").in("id", bookingIds);
+    for (const row of (bookingRows ?? []) as unknown as { id: string; guests: { full_name: string } | null }[]) if (row.guests) guestOf.set(row.id, row.guests.full_name);
+  }
 
   const targets: BlockTarget[] = [];
   for (const type of types) {
@@ -385,12 +393,27 @@ export async function CalendarScreen({ searchParams }: { searchParams: Search })
                         {occupancy.filter((o) => o.unitId === u.id).map((o) => {
                           const cols = columnsInWeek(monday, o.span);
                           if (!cols) return null;
-                          const label = o.reason ?? (o.kind === "block" ? t("blocked") : t("booked"));
+                          const guest = o.bookingId ? guestOf.get(o.bookingId) : undefined;
+                          const label = o.reason ?? guest ?? (o.kind === "block" ? t("blocked") : t("booked"));
+                          const shape = `${cols.cutBefore ? "rounded-l-md" : "rounded-l-full"} ${cols.cutAfter ? "rounded-r-md" : "rounded-r-full"}`;
+                          if (o.bookingId && guest) {
+                            return (
+                              <Link
+                                key={o.id}
+                                href={`/reservas/${o.bookingId}`}
+                                style={{ gridColumn: `${cols.start} / ${cols.end}` }}
+                                className={`cta mx-0.5 flex h-8 items-center overflow-hidden px-3 text-[13px] text-white ${shape}`}
+                                title={label}
+                              >
+                                <span className="truncate">{label}</span>
+                              </Link>
+                            );
+                          }
                           return (
                             <div
                               key={o.id}
                               style={{ gridColumn: `${cols.start} / ${cols.end}` }}
-                              className={`cta mx-0.5 flex h-8 items-center justify-between gap-1 overflow-hidden px-3 text-[13px] text-white ${cols.cutBefore ? "rounded-l-md" : "rounded-l-full"} ${cols.cutAfter ? "rounded-r-md" : "rounded-r-full"}`}
+                              className={`cta mx-0.5 flex h-8 items-center justify-between gap-1 overflow-hidden px-3 text-[13px] text-white ${shape}`}
                               title={label}
                             >
                               <span className="truncate">{label}</span>

@@ -23,6 +23,7 @@ Tests: `supabase/tests/` (`npm run test:db`).
 | Access | `profiles` (with a copy of the account email, written only by a trigger on `auth.users`), `permissions`, `roles`, `role_permissions`, `memberships`, `membership_permissions`, `invitations` |
 | Properties | `properties`, `property_access` |
 | Accommodations (Phase 2) | `unit_types`, `units` (slots for pooled types), `rates` (base + seasons), `unit_occupancy` (blocks now; bookings and holds in Phase 3) |
+| Bookings (Phase 3) | `guests` (no link to panel users), `bookings`, `booking_nights` (price of each night); `unit_occupancy` rows of kind `booking` |
 | Audit | `audit_log` (append-only) |
 
 ## Authorization helpers (`private`)
@@ -42,7 +43,8 @@ Tests: `supabase/tests/` (`npm run test:db`).
 
 `platform_create_organization`, `platform_set_organization_status`, `platform_invite_organization_owner`,
 `platform_organization_usage`, `create_invitation`, `accept_invitation`, `my_permissions`,
-`create_availability_block`, `create_pooled_block`, `release_availability_block`, `set_pooled_quota`.
+`create_availability_block`, `create_pooled_block`, `release_availability_block`, `set_pooled_quota`,
+`quote_stay`, `create_booking`, `set_booking_status`, `cancel_booking`.
 Each re-checks authorization itself.
 
 ## Integrity triggers

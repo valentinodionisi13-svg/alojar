@@ -37,6 +37,20 @@ with seasons, manual blocks, week calendar. Photos per type are next (Storage). 
 | End-to-end story for Phase 2 | Written (`e2e/organization.z-accommodations.spec.ts`), runs in CI |
 | Photos per unit type (Supabase Storage, per-organization folders, plan storage limit) | Not started |
 
+## Phase 3 — Booking engine (approved 2026-11-11, in progress)
+
+Scope chosen by the product owner: guest name, phone and optional email; states confirmed, checked in, checked out
+and cancelled; price as the sum of each night with an optional manual total; cancelling frees the dates and keeps the
+record. Bookings are created from the panel; the public site for guests is Phase 5, payments Phase 4.
+
+| Item | Status |
+| --- | --- |
+| Database: guests, bookings, booking_nights, quote/create/status/cancel functions (migration 8, ADR 0016) | Done, 87 SQL checks |
+| Panel: bookings list (by state, arrivals and departures today), new booking with price, booking detail with check-in, check-out and cancel | Built |
+| Calendar bars show the guest and open the booking | Built |
+| End-to-end story for Phase 3 | Written (`e2e/organization.z-bookings.spec.ts`), pending CI |
+| Applied to `alojar-dev` and verified | Not yet |
+
 ## Requirements noted for later phases
 
 - **Booking confirmation email** (product owner, 2026-11-11): when a guest completes a booking they receive an

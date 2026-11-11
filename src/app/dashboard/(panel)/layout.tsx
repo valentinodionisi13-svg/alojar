@@ -17,6 +17,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   const items: NavItem[] = [{ href: "/", label: t("home") }];
   if (context.permissions.has("properties.view")) {
     items.push({ href: "/calendario", label: t("calendar") });
+    if (context.permissions.has("bookings.view")) items.push({ href: "/reservas", label: t("bookings") });
     items.push({ href: "/alojamientos", label: t("accommodations") });
     items.push({ href: "/propiedades", label: t("properties") });
   }
