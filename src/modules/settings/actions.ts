@@ -27,10 +27,15 @@ export async function updateOrganization(_prev: SettingsState, formData: FormDat
 
   const context = await requirePermission("organization.manage");
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("organizations")
     .update({ name: parsed.data.name, contact_name: parsed.data.contactName, contact_email: parsed.data.contactEmail })
-    .eq("id", context.organizationId);
+    .eq("id", context.organizationId)
+    .select("id");
+  // RLS filters rows silently; the usual reason for no row back is a suspended account.
+  if (!error && !data?.length) {
+    return { error: (await getTranslations("errors"))("organizationSuspended") };
+  }
   if (error) {
     const app = fromDatabaseError(error);
     logger.error({ event: "settings.update_failed", reference: app.reference, organizationId: context.organizationId, code: app.code });

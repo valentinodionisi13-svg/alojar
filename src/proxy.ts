@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { isAuthPath, routeRequest } from "@/lib/hosts";
+import { sessionCookieOptions } from "@/lib/supabase/cookies";
 
 const notFound = () => new NextResponse(null, { status: 404 });
 
@@ -37,8 +38,7 @@ export async function proxy(request: NextRequest) {
       getAll: () => request.cookies.getAll(),
       setAll: (cookiesToSet) => {
         for (const { name, value, options } of cookiesToSet) {
-          // Host-only cookies: never visible to property sites on sibling subdomains.
-          response.cookies.set(name, value, { ...options, domain: undefined, httpOnly: true, secure: true, sameSite: "lax", path: "/" });
+          response.cookies.set(name, value, sessionCookieOptions(options));
         }
       },
     },

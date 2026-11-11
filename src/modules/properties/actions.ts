@@ -51,11 +51,14 @@ export async function setPropertyStatus(formData: FormData): Promise<void> {
 
   const context = await requirePermission("properties.manage", parsed.data.propertyId);
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("properties")
     .update({ status: parsed.data.status })
     .eq("id", parsed.data.propertyId)
-    .eq("organization_id", context.organizationId);
+    .eq("organization_id", context.organizationId)
+    .select("id");
   if (error) throw fromDatabaseError(error);
+  // RLS filters rows silently: no row back means the change did not happen.
+  if (!data?.length) throw new AppError("forbidden");
   redirect("/propiedades");
 }

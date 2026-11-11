@@ -64,12 +64,15 @@ export async function setMemberRole(formData: FormData): Promise<void> {
   if (!parsed.success) throw new AppError("validation");
   const context = await requirePermission("users.manage");
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("memberships")
     .update({ role_id: parsed.data.roleId })
     .eq("id", parsed.data.membershipId)
-    .eq("organization_id", context.organizationId);
+    .eq("organization_id", context.organizationId)
+    .select("id");
   if (error) throw fromDatabaseError(error);
+  // RLS filters rows silently: no row back means the change did not happen.
+  if (!data?.length) throw new AppError("forbidden");
   redirect("/usuarios");
 }
 
@@ -78,12 +81,15 @@ export async function setMemberStatus(formData: FormData): Promise<void> {
   if (!parsed.success) throw new AppError("validation");
   const context = await requirePermission("users.manage");
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("memberships")
     .update({ status: parsed.data.status })
     .eq("id", parsed.data.membershipId)
-    .eq("organization_id", context.organizationId);
+    .eq("organization_id", context.organizationId)
+    .select("id");
   if (error) throw fromDatabaseError(error);
+  // RLS filters rows silently: no row back means the change did not happen.
+  if (!data?.length) throw new AppError("forbidden");
   redirect("/usuarios");
 }
 
@@ -116,12 +122,14 @@ export async function setMemberAccess(_prev: AccessState, formData: FormData): P
       );
     if (error) return fail(error);
   }
-  const { error: flagError } = await supabase
+  const { data: flagRows, error: flagError } = await supabase
     .from("memberships")
     .update({ all_properties: allProperties })
     .eq("id", membershipId)
-    .eq("organization_id", context.organizationId);
+    .eq("organization_id", context.organizationId)
+    .select("id");
   if (flagError) return fail(flagError);
+  if (!flagRows?.length) return fail({ code: "42501" });
 
   const keep = allProperties ? [] : propertyIds;
   let del = supabase.from("property_access").delete().eq("membership_id", membershipId).eq("organization_id", context.organizationId);

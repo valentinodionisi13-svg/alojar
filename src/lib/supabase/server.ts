@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { sessionCookieOptions } from "./cookies";
 import { supabaseEnv } from "./env";
 
 /**
@@ -15,8 +16,7 @@ export async function createClient() {
       setAll: (cookiesToSet) => {
         try {
           for (const { name, value, options } of cookiesToSet) {
-            // Host-only cookie: never shared with property websites on sibling subdomains.
-            cookieStore.set(name, value, { ...options, domain: undefined, httpOnly: true, secure: true, sameSite: "lax", path: "/" });
+            cookieStore.set(name, value, sessionCookieOptions(options));
           }
         } catch {
           // Called from a Server Component: the proxy refreshes the session instead.

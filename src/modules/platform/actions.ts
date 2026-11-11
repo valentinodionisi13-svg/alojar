@@ -81,12 +81,13 @@ export async function changePlan(formData: FormData): Promise<void> {
   await requirePlatformOwner();
   const back = `/organizaciones/${parsed.data.organizationId}`;
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("subscriptions").update({ plan_id: parsed.data.planId }).eq("organization_id", parsed.data.organizationId);
+  const { data, error } = await supabase
+    .from("subscriptions").update({ plan_id: parsed.data.planId }).eq("organization_id", parsed.data.organizationId).select("organization_id");
   if (error) {
     needsStepUp(error, back);
     throw fromDatabaseError(error);
   }
+  if (!data?.length) throw new AppError("forbidden");
   redirect(back);
 }
 
