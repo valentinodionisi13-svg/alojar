@@ -24,6 +24,19 @@ Phases: 0 architecture · 1 SaaS core · 2 accommodations · 3 booking engine ·
 
 Phase 1 is closed only when every acceptance criterion is demonstrated on staging.
 
+## Phase 2 — Accommodations (approved 2026-11-11, in progress)
+
+Scope chosen by the product owner: unit types (individual or pooled quota), units, per-night rates by unit type
+with seasons, manual blocks, week calendar. Photos per type are next (Storage). Prices per number of guests are out.
+
+| Item | Status |
+| --- | --- |
+| Database: unit types, units, rates, occupancy, availability functions (migration 7, ADR 0015) | Done, 65 SQL checks, applied to `alojar-dev`, advisor shows only the 4 intentional new notices |
+| Panel: accommodations list, create, detail (data, units or quota, rates, seasons) | Built |
+| Panel: week calendar with blocks and pooled free-room counts | Built |
+| End-to-end story for Phase 2 | Written (`e2e/organization.z-accommodations.spec.ts`), runs in CI |
+| Photos per unit type (Supabase Storage, per-organization folders, plan storage limit) | Not started |
+
 ## Requirements noted for later phases
 
 - **Booking confirmation email** (product owner, 2026-11-11): when a guest completes a booking they receive an
