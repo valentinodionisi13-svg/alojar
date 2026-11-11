@@ -492,6 +492,32 @@ select pg_temp.is('audit: owner of A reads nothing from B or the platform',
   pg_temp.as_user(pg_temp.ctx('uA'),
     format('select count(*)::text from public.audit_log where organization_id is distinct from %L', pg_temp.ctx('orgA'))), '0');
 
+-- ================================================================ profile email
+
+select pg_temp.is('profile email: created with the account',
+  pg_temp.as_admin(format('select email from public.profiles where user_id = %L', pg_temp.ctx('uA'))),
+  'owner-a@test.invalid');
+select pg_temp.is('profile email: follows an email change',
+  pg_temp.as_admin(format($q$
+    with u as (update auth.users set email = 'renamed-a@test.invalid' where id = %L returning id)
+    select 'changed' from u $q$, pg_temp.ctx('uA'))),
+  'changed');
+select pg_temp.is('profile email: the change is visible afterwards',
+  pg_temp.as_admin(format('select email from public.profiles where user_id = %L', pg_temp.ctx('uA'))),
+  'renamed-a@test.invalid');
+select pg_temp.is('profile email: a colleague in the same organization can read it',
+  pg_temp.as_user(pg_temp.ctx('uA2'),
+    format('select email from public.profiles where user_id = %L', pg_temp.ctx('uA'))), 'renamed-a@test.invalid');
+select pg_temp.is('profile email: another organization cannot read it',
+  pg_temp.as_user(pg_temp.ctx('uB'),
+    format('select count(*)::text from public.profiles where user_id = %L', pg_temp.ctx('uA'))), '0');
+select pg_temp.fails('profile email: a user cannot write it',
+  pg_temp.as_user(pg_temp.ctx('uA'),
+    format($q$update public.profiles set email = 'x@test.invalid' where user_id = %L returning 'x'$q$, pg_temp.ctx('uA'))),
+  'permission denied');
+select pg_temp.fails('profile email: anonymous cannot read profiles',
+  pg_temp.as_anon('select count(*)::text from public.profiles'), 'permission denied');
+
 -- ================================================================ summary
 
 select name, detail from t_results where not ok order by id;

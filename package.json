@@ -15,6 +15,7 @@
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.0",
+    "geist": "^1.9.2",
     "next": "16.4.6",
     "next-intl": "^4.15.0",
     "react": "19.3.0",

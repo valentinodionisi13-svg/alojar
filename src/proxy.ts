@@ -46,7 +46,16 @@ export async function proxy(request: NextRequest) {
 
   // Validates and, when needed, refreshes the token.
   const { data: { user } } = await supabase.auth.getUser();
-  if (isAuthPath(pathname)) return response;
+  if (isAuthPath(pathname)) {
+    // MFA only makes sense for a signed-in person: send everyone else to sign-in
+    // with a real redirect (a redirect inside the page would stream a 200 first).
+    if (pathname === "/auth/mfa" && !user) {
+      const login = request.nextUrl.clone();
+      login.pathname = "/auth/login";
+      return NextResponse.redirect(login);
+    }
+    return response;
+  }
 
   if (area === "admin") {
     // The platform area does not reveal that it exists: anything short of the

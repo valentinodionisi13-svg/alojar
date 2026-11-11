@@ -11,6 +11,253 @@
   },
   "home": {
     "title": "{brand}",
-    "tagline": "Plataforma en construcción."
+    "tagline": "Plataforma en construcción.",
+    "welcome": "Hola",
+    "propertiesCount": "{count, plural, =0 {Todavía no cargaste propiedades.} one {Tenés 1 propiedad.} other {Tenés # propiedades.}}"
+  },
+  "auth": {
+    "fields": {
+      "email": "Email",
+      "password": "Contraseña",
+      "code": "Código de 6 dígitos",
+      "fullName": "Tu nombre completo"
+    },
+    "login": {
+      "title": "Ingresá a tu cuenta",
+      "platformTitle": "Acceso de administración",
+      "submit": "Ingresar",
+      "noAccount": "¿Te invitaron a un alojamiento? Abrí el enlace que te llegó por email."
+    },
+    "signup": {
+      "title": "Creá tu cuenta",
+      "intro": "Usá el mismo email al que te llegó la invitación.",
+      "submit": "Crear cuenta",
+      "passwordHint": "Mínimo 10 caracteres.",
+      "haveAccount": "Ya tengo cuenta",
+      "checkEmail": "Te enviamos un email para confirmar la cuenta. Abrí el enlace y volvé a abrir tu invitación."
+    },
+    "mfa": {
+      "challengeTitle": "Verificá tu identidad",
+      "challengeIntro": "Abrí tu app de autenticación e ingresá el código de 6 dígitos.",
+      "challengeSubmit": "Verificar",
+      "enrollTitle": "Activá la verificación en dos pasos",
+      "enrollIntro": "1. Escaneá el código QR con una app de autenticación. 2. Ingresá el código que te muestra la app.",
+      "enrollStart": "Generar código QR",
+      "enrollSecretLabel": "Si no podés escanear, ingresá esta clave a mano:",
+      "enrollSubmit": "Activar verificación",
+      "qrAlt": "Código QR para la app de autenticación"
+    },
+    "invitation": {
+      "title": "Te invitaron a un alojamiento",
+      "needAccount": "Para aceptar la invitación necesitás una cuenta con el email al que te llegó.",
+      "createAccount": "Crear cuenta",
+      "haveAccount": "Ya tengo cuenta",
+      "signedIn": "Estás ingresando con tu cuenta. Aceptá para sumarte al equipo.",
+      "accept": "Aceptar invitación"
+    },
+    "errors": {
+      "invalidCredentials": "El email o la contraseña no son correctos.",
+      "invalidEmail": "Revisá el email: no parece válido.",
+      "passwordShort": "La contraseña tiene que tener al menos 10 caracteres.",
+      "passwordRequired": "Ingresá tu contraseña.",
+      "invalidCode": "El código no es correcto o venció. Probá con el siguiente.",
+      "codeFormat": "El código tiene 6 números.",
+      "signupFailed": "No pudimos crear la cuenta. Revisá los datos e intentá de nuevo.",
+      "invalidInvitation": "Esta invitación no es válida, ya se usó o venció. Pedile al administrador que te envíe otra.",
+      "alreadyMember": "Esta cuenta ya pertenece a un alojamiento.",
+      "enrollFailed": "No pudimos generar el código. Intentá de nuevo.",
+      "tooManyAttempts": "Demasiados intentos. Esperá un momento y probá de nuevo.",
+      "nameRequired": "Ingresá tu nombre."
+    }
+  },
+  "nav": {
+    "home": "Inicio",
+    "properties": "Propiedades",
+    "signOut": "Salir",
+    "menu": "Menú principal",
+    "users": "Usuarios",
+    "settings": "Ajustes"
+  },
+  "properties": {
+    "title": "Propiedades",
+    "intro": "Los alojamientos que administrás desde acá.",
+    "new": "Nueva propiedad",
+    "empty": "Todavía no cargaste ninguna propiedad.",
+    "emptyAction": "Cargá la primera para empezar.",
+    "status": {
+      "active": "Activa",
+      "inactive": "Inactiva"
+    },
+    "deactivate": "Desactivar",
+    "activate": "Activar",
+    "form": {
+      "title": "Nueva propiedad",
+      "name": "Nombre",
+      "nameHint": "Por ejemplo: Cabañas del Lago.",
+      "currency": "Moneda",
+      "submit": "Crear propiedad",
+      "cancel": "Cancelar"
+    },
+    "errors": {
+      "nameRequired": "Ingresá el nombre de la propiedad.",
+      "nameLong": "El nombre puede tener hasta 120 caracteres.",
+      "nameSlug": "Usá letras o números en el nombre.",
+      "currencyInvalid": "Elegí una moneda de la lista.",
+      "duplicate": "Ya tenés una propiedad con ese nombre. Probá con otro."
+    }
+  },
+  "users": {
+    "title": "Usuarios",
+    "intro": "Las personas que pueden entrar al panel de tu organización.",
+    "members": "Equipo",
+    "invitations": "Invitaciones pendientes",
+    "noName": "Sin nombre cargado",
+    "status": {
+      "active": "Activo",
+      "disabled": "Desactivado"
+    },
+    "scope": {
+      "all": "Todas las propiedades",
+      "some": "Propiedades elegidas"
+    },
+    "disable": "Desactivar",
+    "enable": "Activar",
+    "changeRole": "Cambiar rol",
+    "saveRole": "Guardar",
+    "invite": {
+      "title": "Invitar a alguien",
+      "email": "Email",
+      "role": "Rol",
+      "allProperties": "Acceso a todas las propiedades",
+      "properties": "Propiedades",
+      "submit": "Crear invitación",
+      "linkTitle": "Invitación creada",
+      "linkIntro": "Copiá este enlace y enviáselo por tu medio habitual. Por seguridad no se vuelve a mostrar.",
+      "expires": "Vence en 7 días y solo sirve con ese email."
+    },
+    "expiresOn": "Vence el {date}",
+    "errors": {
+      "roleRequired": "Elegí un rol.",
+      "roleNotAssignable": "No podés dar un rol con más permisos de los que tenés.",
+      "propertiesRequired": "Elegí al menos una propiedad o marcá todas.",
+      "pending": "Ya hay una invitación pendiente para ese email.",
+      "propertyNotAccessible": "No tenés acceso a alguna de las propiedades elegidas."
+    },
+    "roles": {
+      "owner": "Propietario",
+      "admin": "Administrador",
+      "receptionist": "Recepción",
+      "staff": "Personal"
+    },
+    "access": {
+      "link": "Acceso",
+      "title": "Acceso de {name}",
+      "intro": "Elegí a qué propiedades puede entrar esta persona.",
+      "all": "Acceso a todas las propiedades",
+      "save": "Guardar acceso",
+      "back": "Volver a usuarios",
+      "saved": "Acceso actualizado."
+    }
+  },
+  "settings": {
+    "title": "Ajustes",
+    "intro": "Datos de tu organización.",
+    "name": "Nombre de la organización",
+    "contactName": "Nombre de contacto",
+    "contactEmail": "Email de contacto",
+    "save": "Guardar cambios",
+    "saved": "Cambios guardados.",
+    "errors": {
+      "nameRequired": "Ingresá el nombre de la organización.",
+      "nameLong": "El nombre puede tener hasta 120 caracteres.",
+      "contactLong": "Es demasiado largo."
+    }
+  },
+  "platform": {
+    "nav": {
+      "organizations": "Organizaciones",
+      "plans": "Planes",
+      "audit": "Auditoría",
+      "signOut": "Salir",
+      "menu": "Menú de administración"
+    },
+    "organizations": {
+      "title": "Organizaciones",
+      "intro": "Los clientes que usan la plataforma.",
+      "new": "Nueva organización",
+      "empty": "Todavía no hay organizaciones.",
+      "status": {
+        "active": "Activa",
+        "suspended": "Suspendida",
+        "deactivated": "Desactivada"
+      },
+      "form": {
+        "title": "Nueva organización",
+        "name": "Nombre",
+        "plan": "Plan",
+        "contactName": "Nombre de contacto",
+        "contactEmail": "Email de contacto",
+        "submit": "Crear organización",
+        "cancel": "Cancelar"
+      },
+      "detail": {
+        "back": "Volver a organizaciones",
+        "plan": "Plan",
+        "subscription": "Suscripción",
+        "usage": "Uso",
+        "properties": "Propiedades",
+        "users": "Usuarios activos",
+        "pending": "Invitaciones pendientes",
+        "unlimited": "sin límite",
+        "of": "{used} de {limit}",
+        "status": "Estado",
+        "changeStatus": "Cambiar estado",
+        "suspend": "Suspender",
+        "reactivate": "Reactivar",
+        "deactivate": "Desactivar",
+        "statusNote": "Suspendida: solo lectura. Desactivada: sin acceso. Este cambio pide que verifiques tu código de nuevo.",
+        "changePlan": "Cambiar plan",
+        "savePlan": "Guardar plan",
+        "inviteOwner": "Invitar al propietario",
+        "inviteHint": "Crea un enlace para que la persona cree su cuenta como propietaria.",
+        "inviteEmail": "Email del propietario",
+        "inviteSubmit": "Crear enlace",
+        "linkTitle": "Enlace creado",
+        "linkIntro": "Copiá este enlace y enviáselo. Por seguridad no se vuelve a mostrar. Vence en 7 días y solo sirve con ese email."
+      }
+    },
+    "plans": {
+      "title": "Planes",
+      "intro": "Precios y límites. Los valores actuales son provisorios.",
+      "price": "Precio",
+      "free": "Sin definir",
+      "limits": "Límites",
+      "limit": {
+        "max_properties": "Propiedades",
+        "max_units": "Unidades",
+        "max_users": "Usuarios",
+        "max_custom_domains": "Dominios propios"
+      }
+    },
+    "audit": {
+      "title": "Auditoría",
+      "intro": "Las últimas acciones registradas en la plataforma. No incluye datos personales.",
+      "empty": "Todavía no hay registros.",
+      "platform": "Plataforma",
+      "actor": {
+        "platform_owner": "Administrador",
+        "member": "Miembro",
+        "system": "Sistema"
+      }
+    },
+    "errors": {
+      "nameRequired": "Ingresá el nombre.",
+      "nameLong": "El nombre puede tener hasta 120 caracteres.",
+      "nameSlug": "Usá letras o números en el nombre.",
+      "planRequired": "Elegí un plan.",
+      "slugTaken": "Ya existe una organización con ese nombre. Probá con otro.",
+      "contactLong": "Es demasiado largo.",
+      "notFound": "No encontramos esa organización."
+    }
   }
 }

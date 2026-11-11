@@ -16,9 +16,18 @@ Phases: 0 architecture · 1 SaaS core · 2 accommodations · 3 booking engine ·
 | Database tests (isolation, permissions, escalation, limits, audit) | Done: `npm run test:db` |
 | App skeleton: brand config, i18n, Supabase clients, auth context, host proxy, logger, errors | Done |
 | Migrations applied to the Supabase dev project (`alojar-dev`, PostgreSQL 17) | Done 2026-11-11: structure fingerprint identical to the repo, smoke test passed on real Supabase Auth, security advisor clean except 7 intentional notices (RPC functions that re-check authorization) |
-| Auth screens: sign-in, MFA enrollment/challenge, invitation acceptance | Pending |
-| Super Admin screens: organizations, plans, subscriptions, audit | Pending |
-| Organization panel: users, roles, property access, properties, settings | Pending |
+| Auth screens: sign-in, MFA enrollment/challenge, invitation acceptance | Built (smoke-tested on routing); end-to-end test on staging pending |
+| Super Admin screens: organizations, plans, subscriptions, audit | Built: organizations (create, plan, status with MFA step-up, owner invitation, usage), plans (read-only), audit (last 100). Editing plan prices and limits from the UI is not built |
+| Organization panel: users, roles, property access, properties, settings | Done: shell, properties, users (invite, role, disable, per-property access), settings. Roles are the 4 fixed system roles (custom roles editor deferred by the product owner) |
 | End-to-end tests (Playwright) and staging deployment on Vercel | Pending |
 
 Phase 1 is closed only when every acceptance criterion is demonstrated on staging.
+
+## Requirements noted for later phases
+
+- **Booking confirmation email** (product owner, 2026-11-11): when a guest completes a booking they receive an
+  email confirmation, like an airline ticket (booking code, dates, property, amount paid, how to arrive).
+  Belongs with the booking engine and payments phases, sent through Resend (already in the stack plan);
+  sender address from `src/config/brand.ts`, text in `messages/<locale>.json`, no personal or financial data
+  in logs. Not started: needs approval of the phase first.
+- **Currency**: Argentine pesos (ARS) only for now.

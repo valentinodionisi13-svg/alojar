@@ -20,7 +20,7 @@ Tests: `supabase/tests/` (`npm run test:db`).
 | --- | --- |
 | Platform | `plans`, `plan_features`, `platform_owner` |
 | Organizations and billing | `organizations`, `subscriptions`, `subscription_payments` |
-| Access | `profiles`, `permissions`, `roles`, `role_permissions`, `memberships`, `membership_permissions`, `invitations` |
+| Access | `profiles` (with a copy of the account email, written only by a trigger on `auth.users`), `permissions`, `roles`, `role_permissions`, `memberships`, `membership_permissions`, `invitations` |
 | Properties | `properties`, `property_access` |
 | Audit | `audit_log` (append-only) |
 
