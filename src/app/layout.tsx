@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: { default: brand.name, template: `%s · ${brand.name}` },
 };
 
+// Every screen depends on the signed-in session, so none has a static shell to validate.
+export const instant = false;
+
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();
   return (

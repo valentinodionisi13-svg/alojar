@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { sessionCookieOptions } from "./cookies";
 import { supabaseEnv } from "./env";
 
@@ -10,6 +11,8 @@ import { supabaseEnv } from "./env";
  */
 export async function createClient() {
   const cookieStore = await cookies();
+  // The auth client reads the clock to check token expiry; keep that out of prerendering.
+  await connection();
   return createServerClient(supabaseEnv.url, supabaseEnv.publishableKey, {
     cookies: {
       getAll: () => cookieStore.getAll(),
