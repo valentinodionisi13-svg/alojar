@@ -72,7 +72,8 @@ test.describe("with the platform session", () => {
   });
 
   test("an organization owner still gets 404 on the admin host", async ({ browser }) => {
-    const context = await browser.newContext();
+    // Explicitly empty: this describe's platform session must not leak into the new context.
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const page = await context.newPage();
     await signIn(page, ADMIN, users.ownerB);
     await expectStatus(page, `${ADMIN}/organizaciones`, 404);
