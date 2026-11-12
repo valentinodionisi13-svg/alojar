@@ -5,6 +5,7 @@ import { brand } from "@/config/brand";
 import { formatMoney } from "@/modules/accommodations";
 import { FONTS, THEMES, readableOn } from "./public-theme";
 import type { SiteData, StayQuote, UnitTypeView } from "./public-data";
+import { Icon } from "./icons";
 import { SceneImage, type SceneKind } from "./scene-image";
 import type { SectionKey, TemplateKey } from "./templates";
 
@@ -14,6 +15,7 @@ const SCENE_BY_TEMPLATE: Record<TemplateKey, SceneKind> = { cabanas: "forest", c
 const HERO_BY_TEMPLATE = { cabanas: "photo", costa: "photo", urbano: "plain", hostel: "block", departamentos: "plain", boutique: "center" } as const;
 const LIST_BY_TEMPLATE = { cabanas: "cards3", costa: "rows", urbano: "table", hostel: "cards2", departamentos: "cards2", boutique: "large" } as const;
 
+type Fact = { icon: string; text: string };
 type T = Awaited<ReturnType<typeof getTranslations<"publicSite">>>;
 type Label = (key: string) => string;
 
@@ -22,16 +24,16 @@ type UnitView = {
   unit: UnitTypeView;
   price: string;
   priceNote: string;
-  facts: string[];
+  facts: Fact[];
   action: { href: string; label: string } | null;
   blocked: string | null;
 };
 
 function describeUnit(unit: UnitTypeView, site: SiteData, quote: StayQuote | undefined, search: PublicSearch, t: T, label: Label): UnitView {
   const currency = site.property.currency;
-  const facts = [t("upTo", { n: unit.max_guests })];
-  if (unit.bedrooms) facts.push(t("bedrooms", { n: unit.bedrooms }));
-  facts.push(...unit.amenities.slice(0, 3).map(label));
+  const facts: Fact[] = [{ icon: "people", text: t("upTo", { n: unit.max_guests }) }];
+  if (unit.bedrooms) facts.push({ icon: "bed", text: t("bedrooms", { n: unit.bedrooms }) });
+  facts.push(...unit.amenities.slice(0, 3).map((key) => ({ icon: key, text: label(key) })));
 
   const base = { unit, facts };
   if (!quote) {
@@ -114,15 +116,17 @@ function Hero({ site, search, t }: { site: SiteData; search: PublicSearch; t: T 
 
   if (variant === "photo") {
     return (
-      <section aria-labelledby="titulo" className="relative isolate overflow-hidden">
-        <SceneImage kind={SCENE_BY_TEMPLATE[template]} className="absolute inset-0 -z-20 size-full" />
-        <div className="absolute inset-0 -z-10 bg-black/45" />
-        <div className="mx-auto flex max-w-5xl flex-col gap-8 px-5 pt-16 pb-10 text-white sm:pt-24">
-          <div className="flex max-w-2xl flex-col gap-3">
-            <h1 id="titulo" className={`${heading} text-4xl sm:text-6xl`}>{title}</h1>
-            {subtitle ? <p className="text-xl">{subtitle}</p> : null}
+      <section aria-labelledby="titulo" className="relative isolate mb-16">
+        <div className="absolute inset-0 -z-10 overflow-hidden">
+          <SceneImage kind={SCENE_BY_TEMPLATE[template]} className="size-full" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/35 to-black/20" />
+        </div>
+        <div className="mx-auto flex max-w-5xl flex-col gap-10 px-5 pt-24 text-white sm:pt-36">
+          <div className="hero-rise flex max-w-2xl flex-col gap-4">
+            <h1 id="titulo" className={`${heading} text-5xl sm:text-7xl`}>{title}</h1>
+            {subtitle ? <p className="text-xl sm:text-2xl">{subtitle}</p> : null}
           </div>
-          <SearchForm search={search} template={template} t={t} />
+          <div className="relative z-10 -mb-16 shadow-2xl [border-radius:var(--radius)]"><SearchForm search={search} template={template} t={t} /></div>
         </div>
       </section>
     );
@@ -130,7 +134,7 @@ function Hero({ site, search, t }: { site: SiteData; search: PublicSearch; t: T 
   if (variant === "block") {
     return (
       <section aria-labelledby="titulo" className="mx-auto flex max-w-5xl flex-col gap-6 px-5 py-10">
-        <div className="flex flex-col gap-3 bg-(--main) p-6 text-(--on-main) [border:var(--line)] sm:p-10">
+        <div className="hero-rise flex flex-col gap-3 bg-(--main) p-6 text-(--on-main) shadow-[8px_8px_0_var(--ink)] [border:var(--line)] sm:p-12">
           <h1 id="titulo" className={`${heading} text-4xl sm:text-6xl`}>{title}</h1>
           {subtitle ? <p className="text-xl font-bold">{subtitle}</p> : null}
         </div>
@@ -141,7 +145,7 @@ function Hero({ site, search, t }: { site: SiteData; search: PublicSearch; t: T 
   if (variant === "center") {
     return (
       <section aria-labelledby="titulo" className="mx-auto flex max-w-4xl flex-col items-center gap-8 px-5 py-12 text-center">
-        <div className="flex flex-col items-center gap-3">
+        <div className="hero-rise flex flex-col items-center gap-3">
           <h1 id="titulo" className={`${heading} text-4xl text-(--main) sm:text-6xl`}>{title}</h1>
           <span aria-hidden="true" className="h-0.5 w-24 bg-(--main)" />
           {subtitle ? <p className="max-w-xl text-xl">{subtitle}</p> : null}
@@ -153,8 +157,8 @@ function Hero({ site, search, t }: { site: SiteData; search: PublicSearch; t: T 
   }
   return (
     <section aria-labelledby="titulo" className="mx-auto flex max-w-5xl flex-col gap-8 px-5 py-12">
-      <div className="flex max-w-2xl flex-col gap-3">
-        <h1 id="titulo" className={`${heading} text-4xl sm:text-5xl`}>{title}</h1>
+      <div className="hero-rise flex max-w-2xl flex-col gap-3">
+        <h1 id="titulo" className={`${heading} text-4xl sm:text-6xl`}>{title}</h1>
         {subtitle ? <p className="text-xl text-(--muted)">{subtitle}</p> : null}
       </div>
       <SearchForm search={search} template={template} t={t} />
@@ -162,8 +166,14 @@ function Hero({ site, search, t }: { site: SiteData; search: PublicSearch; t: T 
   );
 }
 
-function Facts({ facts }: { facts: string[] }) {
-  return <p className="text-base text-(--muted)">{facts.join(" · ")}</p>;
+function Facts({ facts }: { facts: Fact[] }) {
+  return (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-base text-(--muted)">
+      {facts.map((f) => (
+        <li key={f.text} className="flex items-center gap-1.5"><Icon name={f.icon} className="size-5 shrink-0 text-(--main)" />{f.text}</li>
+      ))}
+    </ul>
+  );
 }
 
 function Units({ site, views, t }: { site: SiteData; views: UnitView[]; t: T }) {
@@ -278,6 +288,51 @@ function Plain({ id, title, children }: { id: string; title: string; children: R
   );
 }
 
+function Highlights({ site, t }: { site: SiteData; t: T }) {
+  const pay = [site.payment.mercadopago ? "Mercado Pago" : null, site.payment.transfer ? t("transferName") : null].filter(Boolean).join(" · ");
+  const items = [
+    { icon: "calendar", title: t("hlDirectTitle"), text: t("hlDirectText") },
+    { icon: "card", title: t("hlPayTitle"), text: pay || t("hlPayFallback") },
+    { icon: "shield", title: t("hlHoldTitle"), text: t("hlHoldText") },
+  ];
+  return (
+    <section aria-label={t("highlights")} className="mx-auto max-w-5xl px-5 pt-6">
+      <ul className="grid gap-4 sm:grid-cols-3">
+        {items.map((i) => (
+          <li key={i.title} className="flex items-start gap-3">
+            <span className="flex size-12 shrink-0 items-center justify-center bg-(--main) text-(--on-main) [border-radius:var(--radius)]"><Icon name={i.icon} /></span>
+            <span className="flex flex-col"><strong className="text-lg">{i.title}</strong><span className="text-base text-(--muted)">{i.text}</span></span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Steps({ t }: { t: T }) {
+  const steps = [
+    { icon: "calendar", title: t("step1Title"), text: t("step1Text") },
+    { icon: "user", title: t("step2Title"), text: t("step2Text") },
+    { icon: "card", title: t("step3Title"), text: t("step3Text") },
+  ];
+  return (
+    <Plain id="como-reservar" title={t("howTitle")}>
+      <ol className="grid gap-4 sm:grid-cols-3">
+        {steps.map((st, i) => (
+          <li key={st.title} className="flex flex-col gap-2 bg-(--surface) p-5 [border:var(--line)] [border-radius:var(--radius)]">
+            <span className="flex items-center gap-3">
+              <span className="flex size-10 items-center justify-center bg-(--main) text-lg font-bold text-(--on-main) [border-radius:var(--radius)]">{i + 1}</span>
+              <Icon name={st.icon} className="size-7 text-(--main)" />
+            </span>
+            <h3 className="text-xl font-semibold">{st.title}</h3>
+            <p className="text-base text-(--muted)">{st.text}</p>
+          </li>
+        ))}
+      </ol>
+    </Plain>
+  );
+}
+
 function Faq({ site, t }: { site: SiteData; t: T }) {
   const methods = [site.payment.mercadopago ? t("faqMercadoPago") : null, site.payment.transfer ? t("faqTransfer") : null].filter(Boolean).join(" ");
   const amount = site.payment.charge_mode === "full" ? t("faqFull") : t("faqDeposit", { percent: site.payment.deposit_percent ?? 0 });
@@ -366,6 +421,7 @@ export async function PublicSite({ site, quotes, search }: { site: SiteData; quo
     hero: (
       <div key="hero">
         <Hero site={site} search={search} t={t} />
+        <Highlights site={site} t={t} />
         {about ? (
           <section aria-label={t("about")} className="mx-auto max-w-5xl px-5 pt-8 pb-4"><p className="max-w-3xl whitespace-pre-line text-xl leading-relaxed">{about}</p></section>
         ) : null}
@@ -377,17 +433,17 @@ export async function PublicSite({ site, quotes, search }: { site: SiteData; quo
     amenities: amenities.length ? (
       <Plain key="amenities" id="servicios" title={t("amenities")}>
         <ul className="flex flex-wrap gap-3">
-          {amenities.map((a) => <li key={a} className="bg-(--surface) px-4 py-2 text-lg [border:var(--line)] [border-radius:var(--radius)]">{label(a)}</li>)}
+          {amenities.map((a) => <li key={a} className="flex items-center gap-2 bg-(--surface) px-4 py-2.5 text-lg [border:var(--line)] [border-radius:var(--radius)]"><Icon name={a} className="size-6 text-(--main)" />{label(a)}</li>)}
         </ul>
       </Plain>
     ) : null,
     location: contact.address ? (
       <Plain key="location" id="ubicacion" title={t("location")}>
-        <p className="text-xl">{contact.address}</p>
+        <p className="flex items-center gap-2 text-xl"><Icon name="pin" className="size-7 shrink-0 text-(--main)" />{contact.address}</p>
         <div><Button href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${contact.address}`)}`}>{t("openMap")}</Button></div>
       </Plain>
     ) : null,
-    faq: <Faq key="faq" site={site} t={t} />,
+    faq: <div key="faq"><Steps t={t} /><Faq site={site} t={t} /></div>,
   };
 
   return <SiteShell site={site}>{site.content.sections.filter((s) => s.visible).map((s) => sections[s.key])}</SiteShell>;

@@ -899,6 +899,21 @@
       "orderTitle": "Reserva en {property}",
       "goToPay": "Ir a pagar con Mercado Pago",
       "redirecting": "Te llevamos a Mercado Pago para pagar {amount}. Si no pasa nada, tocá el botón."
-    }
+    },
+    "transferName": "Transferencia",
+    "highlights": "Por qué reservar acá",
+    "hlDirectTitle": "Reserva directa",
+    "hlDirectText": "Sin intermediarios: tratás con el alojamiento.",
+    "hlPayTitle": "Formas de pago",
+    "hlPayFallback": "Consultá por WhatsApp",
+    "hlHoldTitle": "Tus fechas, guardadas",
+    "hlHoldText": "Las reservamos mientras pagás.",
+    "howTitle": "Cómo reservar",
+    "step1Title": "Elegí tus fechas",
+    "step1Text": "Mirá qué alojamientos hay libres y cuánto cuesta tu estadía.",
+    "step2Title": "Completá tus datos",
+    "step2Text": "Nombre y teléfono, para que podamos contactarte.",
+    "step3Title": "Pagá y listo",
+    "step3Text": "Pagás la seña o el total y tu reserva queda confirmada."
   }
 }

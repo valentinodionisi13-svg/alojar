@@ -159,6 +159,15 @@ a {
   outline-offset: 2px;
 }
 
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+.hero-rise {
+  animation: hero-rise 0.7s ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
