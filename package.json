@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:db": "bash scripts/test-db.sh",
     "bootstrap-owner": "tsx scripts/bootstrap-owner.ts",
-    "seed-dev-user": "tsx scripts/seed-dev-user.ts",
+    "seed-dev-user": "tsx --env-file=.env.local scripts/seed-dev-user.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
