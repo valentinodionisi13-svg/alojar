@@ -19,13 +19,24 @@ async function main() {
 
   const password = randomBytes(12).toString("base64url");
   const supabase = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
-  const { data, error } = await supabase.auth.admin.createUser({ email, password, email_confirm: true });
-  if (error || !data.user) throw new Error(`Could not create the user: ${error?.message ?? "unknown error"}`);
+  let userId: string;
+  const created = await supabase.auth.admin.createUser({ email, password, email_confirm: true });
+  if (created.data.user) {
+    userId = created.data.user.id;
+  } else {
+    // The user already exists (for example the password was lost): set a new password instead.
+    const { data: list, error: listError } = await supabase.auth.admin.listUsers({ page: 1, perPage: 200 });
+    const existing = list?.users.find((u) => u.email?.toLowerCase() === email);
+    if (listError || !existing) throw new Error(`Could not create the user: ${created.error?.message ?? "unknown error"}`);
+    const { error } = await supabase.auth.admin.updateUserById(existing.id, { password, email_confirm: true });
+    if (error) throw new Error(`Could not set the password: ${error.message}`);
+    userId = existing.id;
+  }
 
-  console.log("Usuario creado. Guardá estos datos, la contraseña no se vuelve a mostrar:");
+  console.log("Listo. Guardá estos datos, la contraseña no se vuelve a mostrar:");
   console.log(`  correo:     ${email}`);
   console.log(`  contraseña: ${password}`);
-  console.log(`  id:         ${data.user.id}`);
+  console.log(`  id:         ${userId}`);
 }
 
 main().catch((error) => {
