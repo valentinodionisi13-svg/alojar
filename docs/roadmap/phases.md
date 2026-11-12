@@ -60,9 +60,9 @@ deposit as a percentage set per property. Decisions in ADR 0017.
 | --- | --- |
 | Database: payments (immutable, reversals), deposit percentage (migration 9) | Done, 41 SQL checks |
 | Panel: payments section in the booking (paid, balance, deposit, record, reverse); deposit field per property | Built |
-| End-to-end: deposit, partial payment, overpayment refused, reversal | Written, pending CI |
+| End-to-end: deposit, partial payment, overpayment refused, reversal | Written, runs in CI (green) |
 | Mercado Pago: connect account, payment link, signed webhooks | Not started (validate Mercado Pago first) |
-| Applied to `alojar-dev` | Not yet |
+| Applied to `alojar-dev` | Done; advisor shows only the 2 intentional new notices (`record_payment`, `reverse_payment`) |
 
 ## Requirements noted for later phases
 
