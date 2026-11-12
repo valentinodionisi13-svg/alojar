@@ -143,7 +143,7 @@ test("payments: deposit setting, partial payment, overpayment refused, reversal"
   await page.getByRole("button", { name: "Anular pago" }).click();
   await expect(page.getByTestId("paid-total")).toHaveText("$ 0");
   await expect(page.getByText("Pago anulado")).toBeVisible();
-  await expect(page.getByText("Anulación", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Anulación · Se cargó mal/)).toBeVisible();
 
   await page.getByLabel("Monto", { exact: true }).fill("150.000");
   await page.getByRole("button", { name: "Registrar pago" }).click();
