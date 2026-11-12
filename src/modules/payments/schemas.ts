@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 export const METHODS = ["cash", "transfer", "card", "other"] as const;
-export type PaymentMethod = (typeof METHODS)[number];
+/** Methods a person can record by hand. Mercado Pago entries only come from the provider. */
+export type PaymentMethod = (typeof METHODS)[number] | "mercadopago";
 
 export const recordPaymentSchema = z.object({
   bookingId: z.uuid(),
@@ -13,6 +14,11 @@ export const recordPaymentSchema = z.object({
 export const reversePaymentSchema = z.object({
   id: z.uuid(),
   reference: z.string().trim().max(200, { error: "referenceLong" }).optional(),
+});
+
+export const paymentLinkSchema = z.object({
+  bookingId: z.uuid(),
+  amount: z.string().trim().min(1, { error: "amountInvalid" }),
 });
 
 export type FormState = { error?: string; fieldErrors?: Record<string, string>; done?: boolean };

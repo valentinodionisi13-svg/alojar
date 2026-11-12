@@ -79,7 +79,8 @@
     "settings": "Ajustes",
     "accommodations": "Alojamientos",
     "calendar": "Calendario",
-    "bookings": "Reservas"
+    "bookings": "Reservas",
+    "collections": "Cobros"
   },
   "properties": {
     "title": "Propiedades",
@@ -564,7 +565,8 @@
       "cash": "Efectivo",
       "transfer": "Transferencia",
       "card": "Tarjeta",
-      "other": "Otro"
+      "other": "Otro",
+      "mercadopago": "Mercado Pago"
     },
     "form": {
       "title": "Registrar un pago",
@@ -589,7 +591,39 @@
       "already_reversed": "Ese pago ya fue anulado.",
       "organization_suspended": "La organización está suspendida y no admite cambios.",
       "referenceLong": "La referencia admite hasta 200 caracteres.",
-      "invalidValue": "Revisá este dato."
+      "invalidValue": "Revisá este dato.",
+      "no_payment_account": "Todavía no conectaste una cuenta de Mercado Pago.",
+      "provider_payment": "Los pagos de Mercado Pago se devuelven desde Mercado Pago: el aviso llega solo.",
+      "linkFailed": "No pudimos generar el link con Mercado Pago. Probá de nuevo en unos minutos."
+    },
+    "link": {
+      "title": "Cobrar con Mercado Pago",
+      "hint": "Genera un link para que el huésped pague con tarjeta u otros medios. El pago se registra solo cuando Mercado Pago lo acredita.",
+      "amount": "Monto a cobrar",
+      "submit": "Generar link de pago",
+      "open": "Links de pago abiertos",
+      "url": "Link de pago",
+      "itemTitle": "Reserva de alojamiento"
+    },
+    "collections": {
+      "title": "Cobros",
+      "intro": "Conectá tu cuenta de Mercado Pago para cobrar reservas con un link. El dinero va directo a tu cuenta.",
+      "connected": "Cuenta de Mercado Pago conectada",
+      "testMode": "Modo de prueba: no se mueve dinero real.",
+      "liveMode": "Modo real.",
+      "notConnected": "Todavía no hay una cuenta conectada.",
+      "connect": "Conectar Mercado Pago",
+      "reconnect": "Volver a conectar",
+      "disconnect": "Desconectar",
+      "notConfigured": "Mercado Pago todavía no está configurado en este entorno. Falta cargar las claves del servidor.",
+      "results": {
+        "connected": "Cuenta conectada.",
+        "denied": "No autorizaste la conexión en Mercado Pago.",
+        "invalid_state": "La conexión venció o no es válida. Probá de nuevo.",
+        "failed": "No pudimos completar la conexión. Probá de nuevo.",
+        "account_in_use": "Esa cuenta de Mercado Pago ya está conectada a otra organización.",
+        "not_configured": "Mercado Pago todavía no está configurado en este entorno."
+      }
     }
   }
 }

@@ -8,7 +8,9 @@ import { fromDatabaseError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { createClient } from "@/lib/supabase/server";
 import { parsePriceToMinor } from "@/modules/accommodations";
-import { recordPaymentSchema, reversePaymentSchema, type FormState } from "./schemas";
+import { getAccessToken } from "./mercadopago/account";
+import { createOrder } from "./mercadopago/client";
+import { paymentLinkSchema, recordPaymentSchema, reversePaymentSchema, type FormState } from "./schemas";
 
 const KNOWN = [
   "exceeds_balance",
@@ -17,6 +19,8 @@ const KNOWN = [
   "booking_cancelled",
   "already_reversed",
   "organization_suspended",
+  "no_payment_account",
+  "provider_payment",
 ] as const;
 
 async function failure(error: { code?: string; message?: string }, event: string, organizationId: string): Promise<FormState> {
@@ -75,6 +79,34 @@ export async function reversePayment(_prev: FormState, formData: FormData): Prom
   const supabase = await createClient();
   const { error } = await supabase.rpc("reverse_payment", { p_payment_id: parsed.data.id, p_reference: parsed.data.reference });
   if (error) return failure(error, "payments.reverse_failed", context.organizationId);
+  revalidatePath("/reservas", "layout");
+  return { done: true };
+}
+
+/** Creates a Mercado Pago link for part or all of the balance. Reserve in the database, call the provider, store the answer. */
+export async function createPaymentLink(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = paymentLinkSchema.safeParse({ bookingId: formData.get("bookingId"), amount: formData.get("amount")?.toString() ?? "" });
+  if (!parsed.success) return invalid(parsed.error);
+  const minor = parsePriceToMinor(parsed.data.amount);
+  if (minor === null || minor <= 0) return { fieldErrors: { amount: (await getTranslations("payments.errors"))("amountInvalid") } };
+
+  const context = await requirePermission("payments.record");
+  const supabase = await createClient();
+  const prepared = await supabase.rpc("prepare_payment_link", { p_booking_id: parsed.data.bookingId, p_amount_minor: minor });
+  if (prepared.error) return failure(prepared.error, "payments.link_prepare_failed", context.organizationId);
+  const linkId = prepared.data as string;
+
+  try {
+    const token = await getAccessToken();
+    if (!token) throw new Error("no_account");
+    const order = await createOrder({ accessToken: token, linkId, amountMinor: minor, title: (await getTranslations("payments.link"))("itemTitle") });
+    const attached = await supabase.rpc("attach_payment_link", { p_link_id: linkId, p_order_id: order.id, p_checkout_url: order.checkout_url });
+    if (attached.error) throw new Error("attach_failed");
+  } catch {
+    await supabase.rpc("discard_payment_link", { p_link_id: linkId });
+    logger.error({ event: "payments.link_failed", organizationId: context.organizationId, code: "provider" });
+    return { error: (await getTranslations("payments.errors"))("linkFailed") };
+  }
   revalidatePath("/reservas", "layout");
   return { done: true };
 }

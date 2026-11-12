@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { recordPayment, reversePayment } from "./actions";
+import { createPaymentLink, recordPayment, reversePayment } from "./actions";
 import { METHODS, type FormState } from "./schemas";
 
 export function RecordPaymentForm({ bookingId, suggested }: { bookingId: string; suggested: string }) {
@@ -45,6 +45,22 @@ export function ReverseForm({ id }: { id: string }) {
       </div>
       <Button type="submit" variant="secondary" className="text-danger" disabled={pending}>{t("submit")}</Button>
       {state.error ? <p role="alert" className="basis-full text-[13px] text-danger">{state.error}</p> : null}
+    </form>
+  );
+}
+
+export function PaymentLinkForm({ bookingId, suggested }: { bookingId: string; suggested: string }) {
+  const t = useTranslations("payments.link");
+  const [state, action, pending] = useActionState<FormState, FormData>(createPaymentLink, {});
+  const fe = state.fieldErrors ?? {};
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-3" noValidate>
+      <input type="hidden" name="bookingId" value={bookingId} />
+      <div className="min-w-40 flex-1">
+        <Field label={t("amount")} name="amount" id="link-amount" inputMode="decimal" autoComplete="off" required placeholder={suggested} error={fe.amount} />
+      </div>
+      <Button type="submit" disabled={pending}>{t("submit")}</Button>
+      {state.error ? <div className="basis-full"><Alert>{state.error}</Alert></div> : null}
     </form>
   );
 }

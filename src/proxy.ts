@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { isAuthPath, routeRequest } from "@/lib/hosts";
+import { isAuthPath, isWebhookPath, routeRequest } from "@/lib/hosts";
 import { sessionCookieOptions } from "@/lib/supabase/cookies";
 
 const notFound = () => new NextResponse(null, { status: 404 });
@@ -28,6 +28,7 @@ export async function proxy(request: NextRequest) {
 
   const area = decision.target.kind;
   if (area !== "admin" && area !== "app") return response;
+  if (area === "app" && isWebhookPath(pathname)) return response;
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;

@@ -65,6 +65,8 @@ export type RouteDecision =
  */
 export function routeRequest(rawHost: string | null | undefined, pathname: string, config = brand): RouteDecision {
   const target = resolveHost(rawHost, config);
+  // Provider webhooks have no session and are authenticated by signature: served as-is on the panel host only.
+  if (target.kind === "app" && isWebhookPath(pathname)) return { action: "next", target };
   const prefix = areaPrefix(target);
   if (prefix === null) return { action: "not_found" };
   if (target.kind === "root") {
@@ -77,4 +79,9 @@ export function routeRequest(rawHost: string | null | undefined, pathname: strin
 /** Sign-in, MFA and invitation screens: the only paths reachable without a session. */
 export function isAuthPath(pathname: string): boolean {
   return pathname === "/auth" || pathname.startsWith("/auth/");
+}
+
+/** Public endpoints called by payment providers. Each verifies its own signature. */
+export function isWebhookPath(pathname: string): boolean {
+  return pathname.startsWith("/api/webhooks/");
 }

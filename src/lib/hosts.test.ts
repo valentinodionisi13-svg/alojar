@@ -72,3 +72,14 @@ describe("isAuthPath", () => {
     expect(isAuthPath("/")).toBe(false);
   });
 });
+
+describe("provider webhooks", () => {
+  it("are served as-is on the panel host, with no rewrite", () => {
+    expect(routeRequest("app.plataforma.com", "/api/webhooks/mercadopago", config)).toEqual({ action: "next", target: { kind: "app" } });
+  });
+  it("are not reachable on the platform owner host", () => {
+    expect(routeRequest("admin.plataforma.com", "/api/webhooks/mercadopago", config)).toEqual({
+      action: "rewrite", pathname: "/platform/api/webhooks/mercadopago", target: { kind: "admin" },
+    });
+  });
+});

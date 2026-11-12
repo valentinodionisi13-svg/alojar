@@ -24,7 +24,7 @@ Tests: `supabase/tests/` (`npm run test:db`).
 | Properties | `properties`, `property_access` |
 | Accommodations (Phase 2) | `unit_types`, `units` (slots for pooled types), `rates` (base + seasons), `unit_occupancy` (blocks now; bookings and holds in Phase 3) |
 | Bookings (Phase 3) | `guests` (no link to panel users), `bookings`, `booking_nights` (price of each night); `unit_occupancy` rows of kind `booking` |
-| Payments (Phase 4) | `payments` (immutable entries and reversals; `properties.deposit_percent`) |
+| Payments (Phase 4) | `payments` (immutable entries and reversals; `properties.deposit_percent`; `provider_payment_id`), `payment_accounts` (encrypted tokens, no select grant on token columns), `payment_links`, `webhook_events` (service role only) |
 | Audit | `audit_log` (append-only) |
 
 ## Authorization helpers (`private`)

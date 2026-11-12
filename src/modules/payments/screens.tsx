@@ -1,7 +1,13 @@
+import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { getMemberContext } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
 import { formatMoney, minorToInput } from "@/modules/accommodations";
-import { RecordPaymentForm, ReverseForm } from "./forms";
+import { disconnectMercadoPago, startMercadoPagoConnection } from "./connection";
+import { mercadopagoEnv } from "./mercadopago/env";
+import { PaymentLinkForm, RecordPaymentForm, ReverseForm } from "./forms";
 import { depositMinor, type PaymentMethod } from "./schemas";
 
 type Row = { id: string; kind: "payment" | "reversal"; amount_minor: number; method: PaymentMethod; reference: string | null; created_at: string; reverses_payment_id: string | null };
@@ -32,6 +38,14 @@ export async function PaymentsSection({
     .eq("booking_id", bookingId)
     .order("created_at");
   const rows = (data ?? []) as Row[];
+  const { data: connected } = canRecord ? await supabase.rpc("payment_account_connected") : { data: false };
+  const { data: links } = await supabase
+    .from("payment_links")
+    .select("id, amount_minor, checkout_url")
+    .eq("booking_id", bookingId)
+    .eq("status", "pending")
+    .not("checkout_url", "is", null)
+    .order("created_at", { ascending: false });
   const paid = rows.reduce((sum, r) => sum + (r.kind === "payment" ? Number(r.amount_minor) : -Number(r.amount_minor)), 0);
   const balance = Number(totalMinor) - paid;
   const deposit = depositMinor(Number(totalMinor), depositPercent);
@@ -70,6 +84,28 @@ export async function PaymentsSection({
         </ul>
       ) : <p className="text-[15px] text-muted">{t("none")}</p>}
 
+      {links?.length ? (
+        <div className="flex flex-col gap-2 border-t border-white/40 pt-4" data-testid="open-links">
+          <h3 className="font-medium">{t("link.open")}</h3>
+          <ul className="flex flex-col gap-2">
+            {links.map((l) => (
+              <li key={l.id} className="glass-soft flex flex-col gap-1 rounded-control p-3">
+                <span className="text-[14px]">{formatMoney(l.amount_minor, currency)}</span>
+                <input readOnly value={l.checkout_url ?? ""} aria-label={t("link.url")} className="min-h-11 glass-input rounded-control px-3 text-[13px]" />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {canRecord && connected === true && !cancelled && balance > 0 ? (
+        <div className="flex flex-col gap-3 border-t border-white/40 pt-4">
+          <h3 className="font-medium">{t("link.title")}</h3>
+          <p className="text-[14px] text-muted">{t("link.hint")}</p>
+          <PaymentLinkForm bookingId={bookingId} suggested={minorToInput(Math.max(deposit - paid, 0) || balance)} />
+        </div>
+      ) : null}
+
       {canRecord && !cancelled && balance > 0 ? (
         <div className="flex flex-col gap-3 border-t border-white/40 pt-4">
           <h3 className="font-medium">{t("form.title")}</h3>
@@ -77,5 +113,47 @@ export async function PaymentsSection({
         </div>
       ) : null}
     </section>
+  );
+}
+
+const RESULTS = ["connected", "denied", "invalid_state", "failed", "account_in_use", "not_configured"] as const;
+
+/** Where the owner connects or disconnects the organization's Mercado Pago account. */
+export async function CollectionsScreen({ result }: { result?: string }) {
+  const context = await getMemberContext();
+  if (!context?.permissions.has("payment_accounts.manage")) notFound();
+  const t = await getTranslations("payments.collections");
+  const supabase = await createClient();
+  const { data: account } = await supabase.from("payment_accounts").select("provider_user_id, live_mode").maybeSingle();
+  const shown = RESULTS.find((r) => r === result);
+
+  return (
+    <div className="flex max-w-2xl flex-col gap-6">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-[28px] font-semibold tracking-tight">{t("title")}</h1>
+        <p className="text-[15px] text-muted">{t("intro")}</p>
+      </header>
+      {shown ? <Alert tone={shown === "connected" ? "success" : "danger"}>{t(`results.${shown}`)}</Alert> : null}
+      {!mercadopagoEnv.configured ? <Alert>{t("notConfigured")}</Alert> : null}
+      <section className="glass flex flex-col gap-4 rounded-panel p-6">
+        {account ? (
+          <>
+            <div className="flex flex-col gap-1">
+              <h2 className="text-lg font-semibold">{t("connected")}</h2>
+              <p className="text-[14px] text-muted">{account.live_mode ? t("liveMode") : t("testMode")}</p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <form action={startMercadoPagoConnection}><Button type="submit" variant="secondary">{t("reconnect")}</Button></form>
+              <form action={disconnectMercadoPago}><Button type="submit" variant="secondary" className="text-danger">{t("disconnect")}</Button></form>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="text-[15px] text-muted">{t("notConnected")}</p>
+            <form action={startMercadoPagoConnection}><Button type="submit">{t("connect")}</Button></form>
+          </>
+        )}
+      </section>
+    </div>
   );
 }
