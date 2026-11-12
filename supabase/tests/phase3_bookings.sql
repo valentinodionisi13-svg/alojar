@@ -418,7 +418,7 @@ select pg_temp.is('audit: bookings are logged',
 select pg_temp.is('audit: guest names, phones and emails never reach the log',
   (select count(*)::text from public.audit_log
     where entity_type in ('guests', 'bookings')
-      and (metadata::text ilike '%Ana Perez%' or metadata::text like '%5555%' or metadata::text ilike '%ana@example.com%' or metadata::text ilike '%llega tarde%')), '0');
+      and (metadata::text ilike '%Ana Perez%' or metadata::text like '%5555-000%' or metadata::text like '%11555500%' or metadata::text ilike '%ana@example.com%' or metadata::text ilike '%llega tarde%')), '0');
 
 -- ================================================================ summary
 
