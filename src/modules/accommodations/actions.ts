@@ -76,11 +76,11 @@ async function loadType(unitTypeId: string) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("unit_types")
-    .select("id, property_id, kind")
+    .select("id, property_id, kind, name")
     .eq("id", unitTypeId)
     .maybeSingle();
   if (!data) throw new AppError("forbidden");
-  return data as { id: string; property_id: string; kind: "individual" | "pooled" };
+  return data as { id: string; property_id: string; kind: "individual" | "pooled"; name: string };
 }
 
 export async function createUnitType(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -138,7 +138,7 @@ export async function createUnitType(_prev: FormState, formData: FormData): Prom
     if (rateError) return failure(rateError, "accommodations.rate_failed", context.organizationId);
   }
   logger.info({ event: "accommodations.type_created", organizationId: context.organizationId, entityType: "unit_type", entityId: type.id });
-  redirect(`/alojamientos/${type.id}`);
+  redirect(`/alojamientos/${type.id}?nuevo=1`);
 }
 
 export async function updateUnitType(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -181,11 +181,20 @@ export async function addUnit(_prev: FormState, formData: FormData): Promise<For
   const type = await loadType(parsed.data.unitTypeId);
   const context = await requirePermission("units.manage", type.property_id);
   const supabase = await createClient();
+  let name = parsed.data.name || "";
+  if (!name) {
+    // No name given: "<type> <next number>", skipping numbers already taken.
+    const { data: taken } = await supabase.from("units").select("name").eq("unit_type_id", type.id).is("archived_at", null);
+    const used = new Set((taken ?? []).map((u: { name: string }) => u.name));
+    let n = used.size + 1;
+    while (used.has(`${type.name} ${n}`)) n += 1;
+    name = `${type.name} ${n}`.slice(0, 80);
+  }
   const { error } = await supabase.from("units").insert({
     organization_id: context.organizationId,
     property_id: type.property_id,
     unit_type_id: type.id,
-    name: parsed.data.name,
+    name,
   });
   if (error) return failure(error, "accommodations.unit_create_failed", context.organizationId);
   revalidatePath(`/alojamientos/${type.id}`);

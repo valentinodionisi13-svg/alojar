@@ -131,3 +131,23 @@ export function PhotosEditor({ propertyId, hasSite, initial, unitTypes }: {
     </section>
   );
 }
+
+/** Photos of one accommodation type, shown inside that accommodation's own screen. */
+export function UnitPhotos({ propertyId, unitTypeId, name, initial }: {
+  propertyId: string; unitTypeId: string; name: string; initial: string[];
+}) {
+  const t = useTranslations("sites.photos");
+  const [photos, setPhotos] = useState(initial);
+  return (
+    <Slot
+      propertyId={propertyId}
+      kind="unit"
+      unitTypeId={unitTypeId}
+      title={t("unit.title", { name })}
+      help={t("unit.help", { max: MEDIA_LIMITS.unit })}
+      photos={photos}
+      max={MEDIA_LIMITS.unit}
+      onMedia={(media) => setPhotos(media.units[unitTypeId] ?? [])}
+    />
+  );
+}

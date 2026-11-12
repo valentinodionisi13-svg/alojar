@@ -121,7 +121,7 @@ export function AddUnitForm({ unitTypeId }: { unitTypeId: string }) {
   return (
     <form action={action} className="flex flex-wrap items-end gap-3" noValidate>
       <input type="hidden" name="unitTypeId" value={unitTypeId} />
-      <div className="min-w-48 flex-1"><Field label={t("name")} name="name" id="unit-name" required maxLength={80} error={state.fieldErrors?.name} /></div>
+      <div className="min-w-48 flex-1"><Field label={t("name")} name="name" id="unit-name" maxLength={80} hint={t("nameHint")} error={state.fieldErrors?.name} /></div>
       <Button type="submit" disabled={pending}>{t("add")}</Button>
       {state.error ? <div className="w-full"><Alert>{state.error}</Alert></div> : null}
     </form>

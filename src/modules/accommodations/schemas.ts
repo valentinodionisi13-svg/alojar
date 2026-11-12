@@ -76,7 +76,8 @@ export const updateUnitTypeSchema = unitTypeSchema.pick({
 
 export const unitSchema = z.object({
   unitTypeId: z.uuid(),
-  name: z.string().trim().min(1, { error: "nameRequired" }).max(80, { error: "nameLong" }),
+  /** Optional: when empty the action names it after its type ("Cabaña 3"). */
+  name: z.string().trim().max(80, { error: "nameLong" }).optional(),
 });
 
 export const quotaSchema = z.object({ unitTypeId: z.uuid(), quota: number(0, 500, "quotaInvalid") });

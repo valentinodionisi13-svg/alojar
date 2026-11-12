@@ -6,7 +6,7 @@ import { brand } from "@/config/brand";
 import { getMemberContext } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
 import { SiteForm } from "./forms";
-import { PhotosEditor } from "./photos-editor";
+import { PhotosEditor, UnitPhotos } from "./photos-editor";
 import { defaultContent, readContent, suggestSubdomain } from "./schemas";
 import { TEMPLATES, type TemplateKey } from "./templates";
 
@@ -86,5 +86,31 @@ export async function SiteScreen({ searchParams }: { searchParams: Promise<{ pro
         unitTypes={(unitRows ?? []) as { id: string; name: string }[]}
       />
     </div>
+  );
+}
+
+/** The photo box that appears inside an accommodation's screen. Renders nothing without permission. */
+export async function UnitPhotosSection({ params }: { params: Promise<{ id: string }> }) {
+  const context = await getMemberContext();
+  if (!context?.permissions.has("site.manage")) return null;
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const t = await getTranslations("sites.photos");
+  const supabase = await createClient();
+  const { data: type } = await supabase.from("unit_types").select("id, name, property_id").eq("id", id).is("archived_at", null).maybeSingle();
+  if (!type) return null;
+  const { data: site } = await supabase.from("property_sites").select("content").eq("property_id", type.property_id).maybeSingle();
+  return (
+    <section aria-labelledby="fotos-alojamiento" className="glass flex flex-col gap-4 rounded-panel p-6">
+      <header className="flex flex-col gap-1">
+        <h2 id="fotos-alojamiento" className="text-lg font-semibold">{t("inUnit.title")}</h2>
+        <p className="max-w-2xl text-[14px] text-muted">{site ? t("inUnit.intro") : t("inUnit.noSite")}</p>
+      </header>
+      {site ? (
+        <UnitPhotos propertyId={type.property_id} unitTypeId={type.id} name={type.name} initial={readContent(site.content).media.units[type.id] ?? []} />
+      ) : (
+        <div><Link href={`/sitio?propiedad=${type.property_id}`} className="cta inline-flex min-h-12 items-center rounded-full px-5 text-[15px] font-semibold text-accent-contrast">{t("inUnit.createSite")}</Link></div>
+      )}
+    </section>
   );
 }

@@ -13,7 +13,7 @@
     "title": "{brand}",
     "tagline": "Plataforma en construcción.",
     "welcome": "Hola",
-    "propertiesCount": "{count, plural, =0 {Todavía no cargaste propiedades.} one {Tenés 1 propiedad.} other {Tenés # propiedades.}}"
+    "propertiesCount": "{count, plural, =0 {Todavía no cargaste complejos.} one {Tenés 1 complejo.} other {Tenés # complejos.}}"
   },
   "auth": {
     "fields": {
@@ -72,7 +72,7 @@
   },
   "nav": {
     "home": "Inicio",
-    "properties": "Propiedades",
+    "properties": "Complejos",
     "signOut": "Salir",
     "menu": "Menú principal",
     "users": "Usuarios",
@@ -84,31 +84,31 @@
     "site": "Sitio web"
   },
   "properties": {
-    "title": "Propiedades",
+    "title": "Complejos",
     "intro": "Los alojamientos que administrás desde acá.",
-    "new": "Nueva propiedad",
-    "empty": "Todavía no cargaste ninguna propiedad.",
-    "emptyAction": "Cargá la primera para empezar.",
+    "new": "Nuevo complejo",
+    "empty": "Todavía no cargaste ningún complejo.",
+    "emptyAction": "Cargá el primero para empezar.",
     "status": {
-      "active": "Activa",
-      "inactive": "Inactiva"
+      "active": "Activo",
+      "inactive": "Inactivo"
     },
     "deactivate": "Desactivar",
     "activate": "Activar",
     "form": {
-      "title": "Nueva propiedad",
+      "title": "Nuevo complejo",
       "name": "Nombre",
       "nameHint": "Por ejemplo: Cabañas del Lago.",
       "currency": "Moneda",
-      "submit": "Crear propiedad",
+      "submit": "Crear complejo",
       "cancel": "Cancelar"
     },
     "errors": {
-      "nameRequired": "Ingresá el nombre de la propiedad.",
+      "nameRequired": "Ingresá el nombre del complejo.",
       "nameLong": "El nombre puede tener hasta 120 caracteres.",
       "nameSlug": "Usá letras o números en el nombre.",
       "currencyInvalid": "Elegí una moneda de la lista.",
-      "duplicate": "Ya tenés una propiedad con ese nombre. Probá con otro."
+      "duplicate": "Ya tenés un complejo con ese nombre. Probá con otro."
     },
     "deposit": "Seña (%)",
     "saveDeposit": "Guardar seña",
@@ -125,8 +125,8 @@
       "disabled": "Desactivado"
     },
     "scope": {
-      "all": "Todas las propiedades",
-      "some": "Propiedades elegidas"
+      "all": "Todos los complejos",
+      "some": "Complejos elegidos"
     },
     "disable": "Desactivar",
     "enable": "Activar",
@@ -136,8 +136,8 @@
       "title": "Invitar a alguien",
       "email": "Email",
       "role": "Rol",
-      "allProperties": "Acceso a todas las propiedades",
-      "properties": "Propiedades",
+      "allProperties": "Acceso a todos los complejos",
+      "properties": "Complejos",
       "submit": "Crear invitación",
       "linkTitle": "Invitación creada",
       "linkIntro": "Copiá este enlace y enviáselo por tu medio habitual. Por seguridad no se vuelve a mostrar.",
@@ -147,9 +147,9 @@
     "errors": {
       "roleRequired": "Elegí un rol.",
       "roleNotAssignable": "No podés dar un rol con más permisos de los que tenés.",
-      "propertiesRequired": "Elegí al menos una propiedad o marcá todas.",
+      "propertiesRequired": "Elegí al menos un complejo o marcá todos.",
       "pending": "Ya hay una invitación pendiente para ese email.",
-      "propertyNotAccessible": "No tenés acceso a alguna de las propiedades elegidas."
+      "propertyNotAccessible": "No tenés acceso a alguno de los complejos elegidos."
     },
     "roles": {
       "owner": "Propietario",
@@ -160,8 +160,8 @@
     "access": {
       "link": "Acceso",
       "title": "Acceso de {name}",
-      "intro": "Elegí a qué propiedades puede entrar esta persona.",
-      "all": "Acceso a todas las propiedades",
+      "intro": "Elegí a qué complejos puede entrar esta persona.",
+      "all": "Acceso a todos los complejos",
       "save": "Guardar acceso",
       "back": "Volver a usuarios",
       "saved": "Acceso actualizado."
@@ -195,7 +195,7 @@
       "new": "Nueva organización",
       "empty": "Todavía no hay organizaciones.",
       "status": {
-        "active": "Activa",
+        "active": "Activo",
         "suspended": "Suspendida",
         "deactivated": "Desactivada"
       },
@@ -213,7 +213,7 @@
         "plan": "Plan",
         "subscription": "Suscripción",
         "usage": "Uso",
-        "properties": "Propiedades",
+        "properties": "Complejos",
         "users": "Usuarios activos",
         "pending": "Invitaciones pendientes",
         "unlimited": "sin límite",
@@ -241,7 +241,7 @@
       "free": "Sin definir",
       "limits": "Límites",
       "limit": {
-        "max_properties": "Propiedades",
+        "max_properties": "Complejos",
         "max_units": "Unidades",
         "max_users": "Usuarios",
         "max_custom_domains": "Dominios propios"
@@ -270,18 +270,19 @@
   },
   "accommodations": {
     "title": "Alojamientos",
-    "intro": "Los tipos de alojamiento de cada propiedad, con sus unidades y tarifas.",
+    "intro": "Los tipos de alojamiento de cada complejo, con sus unidades y tarifas.",
     "new": "Nuevo alojamiento",
     "back": "Volver a alojamientos",
-    "propertyPicker": "Elegir propiedad",
-    "noProperties": "Primero cargá una propiedad.",
-    "createProperty": "Crear una propiedad",
-    "empty": "Todavía no cargaste alojamientos en esta propiedad.",
+    "propertyPicker": "Elegir complejo",
+    "noProperties": "Primero cargá un complejo.",
+    "createProperty": "Crear un complejo",
+    "empty": "Todavía no cargaste alojamientos en este complejo.",
     "emptyAction": "Creá el primero: una cabaña, una habitación, un departamento.",
     "noPrice": "Sin precio cargado",
     "perNight": "por noche",
     "guests": "{count, plural, one {1 huésped} other {# huéspedes}}",
     "bedroomsCount": "{count, plural, =0 {Monoambiente} one {1 dormitorio} other {# dormitorios}}",
+    "justCreated": "¡Listo, ya está creado! Ahora podés subir las fotos y sumar cada unidad (por ejemplo, Cabaña 1 y Cabaña 2).",
     "unitCount": "{count, plural, =0 {Sin unidades} one {1 unidad} other {# unidades}}",
     "slots": "{count, plural, =0 {Sin cupo} one {Cupo de 1} other {Cupo de #}}",
     "status": {
@@ -302,7 +303,8 @@
       "individualHint": "Cada cabaña, departamento o habitación que se reserva por separado.",
       "pooledHint": "Cuántas habitaciones iguales tenés. Al reservar se asigna una libre; nadie cambia de habitación a mitad de la estadía.",
       "none": "Todavía no cargaste unidades de este tipo.",
-      "name": "Nombre de la unidad",
+      "name": "Nombre (opcional)",
+      "nameHint": "Si lo dejás vacío, le ponemos un número: Cabaña 1, Cabaña 2…",
       "add": "Agregar unidad",
       "remove": "Quitar",
       "quota": "Cantidad disponible",
@@ -331,9 +333,9 @@
     },
     "form": {
       "title": "Nuevo alojamiento",
-      "forProperty": "En la propiedad {property}.",
+      "forProperty": "En {property}.",
       "name": "Nombre",
-      "nameHint": "Por ejemplo: Cabaña del bosque u Habitación doble.",
+      "nameHint": "Por ejemplo: Cabaña del bosque u Habitación doble. Si tenés varias iguales, creá una sola y después sumás las unidades.",
       "kind": "¿Cómo se reserva?",
       "kinds": {
         "individual": "Unidades individuales",
@@ -434,13 +436,13 @@
   },
   "bookings": {
     "title": "Reservas",
-    "intro": "Las reservas de cada propiedad, desde la llegada hasta la salida.",
+    "intro": "Las reservas de cada complejo, desde la llegada hasta la salida.",
     "new": "Nueva reserva",
-    "newIntro": "En la propiedad {property}. Primero elegí el alojamiento y las fechas; después cargás los datos del huésped.",
+    "newIntro": "En {property}. Primero elegí el alojamiento y las fechas; después cargás los datos del huésped.",
     "back": "Volver a reservas",
-    "propertyPicker": "Elegir propiedad",
-    "noProperties": "Primero cargá una propiedad.",
-    "noTypes": "Todavía no hay alojamientos para reservar en esta propiedad.",
+    "propertyPicker": "Elegir complejo",
+    "noProperties": "Primero cargá un complejo.",
+    "noTypes": "Todavía no hay alojamientos para reservar en este complejo.",
     "goToAccommodations": "Cargar alojamientos",
     "arrivalsToday": "Llegan hoy",
     "departuresToday": "Salen hoy",
@@ -653,7 +655,7 @@
     },
     "settings": {
       "title": "Cómo cobran tus huéspedes",
-      "intro": "Elegí cómo pagan la reserva en el sitio web de tus propiedades. Podés ofrecer uno o los dos.",
+      "intro": "Elegí cómo pagan la reserva en el sitio web de tus complejos. Podés ofrecer uno o los dos.",
       "ways": "Formas de pago",
       "mercadopago": "Mercado Pago (se confirma sola)",
       "transfer": "Transferencia con comprobante por WhatsApp",
@@ -663,7 +665,7 @@
       "whatsappHint": "Con código de país y sin espacios. Por ejemplo: 5491155550000.",
       "charge": "Qué se cobra al reservar",
       "chargeModes": {
-        "deposit": "La seña de cada propiedad",
+        "deposit": "La seña de cada complejo",
         "full": "El total de la estadía"
       },
       "holdHours": "Horas para enviar el comprobante",
@@ -675,8 +677,8 @@
   "sites": {
     "title": "Sitio web",
     "intro": "Acá armás la página donde tus huéspedes ven los alojamientos y reservan. Seguí los pasos de arriba hacia abajo y al final tocá «Guardar cambios».",
-    "propertyPicker": "Elegir propiedad",
-    "noProperties": "Primero cargá una propiedad.",
+    "propertyPicker": "Elegir complejo",
+    "noProperties": "Primero cargá un complejo.",
     "noPublicPageYet": "La página pública todavía no está lista para visitar: estamos terminando de armarla. Podés ir dejando todo configurado desde acá.",
     "saved": "Cambios guardados.",
     "submit": "Guardar cambios",
@@ -738,7 +740,7 @@
     "texts": {
       "title": "Textos de la portada",
       "heroTitle": "Título de la portada",
-      "heroTitleHint": "Si lo dejás vacío se usa el nombre de la propiedad.",
+      "heroTitleHint": "Si lo dejás vacío se usa el nombre del complejo.",
       "heroSubtitle": "Bajada de la portada",
       "about": "Sobre el lugar",
       "help": "Lo primero que lee el huésped al entrar."
@@ -805,6 +807,12 @@
       "gallery": {
         "title": "Fotos del complejo",
         "help": "Pileta, entrada, parque, vistas. Hasta {max} fotos."
+      },
+      "inUnit": {
+        "title": "Fotos",
+        "intro": "Se guardan apenas las subís. La primera es la que se ve en la lista de alojamientos.",
+        "noSite": "Para subir fotos primero creá el sitio web de este complejo.",
+        "createSite": "Crear el sitio web"
       },
       "unit": {
         "title": "Fotos de {name}",

@@ -1,4 +1,4 @@
-export { SiteScreen } from "./screens";
+export { SiteScreen, UnitPhotosSection } from "./screens";
 export { PublicSite, SiteShell } from "./public-page";
 export { BookingForm } from "./booking-form";
 export { LookupForm } from "./lookup-form";

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Alert } from "@/components/ui/alert";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
@@ -171,7 +172,7 @@ function Section({ id, title, hint, children }: { id: string; title: string; hin
   );
 }
 
-export async function UnitTypeScreen({ params }: { params: Promise<{ id: string }> }) {
+export async function UnitTypeScreen({ params, photos, searchParams }: { params: Promise<{ id: string }>; photos?: React.ReactNode; searchParams?: Promise<{ nuevo?: string }> }) {
   const context = await requireViewer();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -185,6 +186,7 @@ export async function UnitTypeScreen({ params }: { params: Promise<{ id: string 
   if (!row) notFound();
   const type = row as UnitType;
   const t = await getTranslations("accommodations");
+  const isNew = (await searchParams)?.nuevo === "1";
   const [{ data: units }, { data: rates }] = await Promise.all([
     supabase.from("units").select("id, unit_type_id, name, sort_order, status").eq("unit_type_id", id).is("archived_at", null).order("sort_order").order("name"),
     supabase.from("rates").select("id, unit_type_id, name, period, price_minor, min_nights, currency").eq("unit_type_id", id).order("period", { nullsFirst: true }),
@@ -215,6 +217,10 @@ export async function UnitTypeScreen({ params }: { params: Promise<{ id: string 
           </div>
         )}
       </Section>
+
+      {isNew ? <Alert tone="success">{t("justCreated")}</Alert> : null}
+
+      {photos}
 
       <Section id="units" title={type.kind === "pooled" ? t("sections.quota") : t("sections.units")} hint={type.kind === "pooled" ? t("units.pooledHint") : t("units.individualHint")}>
         {type.kind === "pooled" ? (
