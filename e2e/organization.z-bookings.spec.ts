@@ -119,6 +119,8 @@ test("payments: deposit setting, partial payment, overpayment refused, reversal"
   await page.goto(`${APP}/propiedades`);
   await page.getByLabel("Seña (%)", { exact: true }).fill("50");
   await page.getByRole("button", { name: "Guardar seña" }).click();
+  await page.waitForLoadState("networkidle");
+  await page.reload();
   await expect(page.getByLabel("Seña (%)", { exact: true })).toHaveValue("50");
 
   await page.goto(`${APP}${firstPath}`);
