@@ -382,6 +382,7 @@ export async function SiteShell({ site, skipTo = "#alojamientos", children }: { 
           <Link href="/" className="font-(--heading) text-xl [font-weight:var(--heading-weight)] [text-transform:var(--heading-transform)]">{site.property.name}</Link>
           <span className="flex gap-5 text-base font-medium">
             <Link href="/#alojamientos" className="flex min-h-11 items-center underline-offset-4 hover:underline">{t("units")}</Link>
+            <Link href="/consultar" className="flex min-h-11 items-center underline-offset-4 hover:underline">{t("myBooking")}</Link>
             {hasContact ? <a href="#contacto" className="flex min-h-11 items-center underline-offset-4 hover:underline">{t("contact")}</a> : null}
           </span>
         </nav>

@@ -80,7 +80,8 @@ payment by Mercado Pago or by transfer (alias + WhatsApp) chosen per organizatio
 | Guest booking page (`/reservar`): summary, details, Mercado Pago or transfer, alias and WhatsApp message with the receipt | Built |
 | Booking-received email to the guest (Resend REST, no key = no email; sent when the booking is created, with code, dates, amount due and deadline) | Built; the "paid" email after the webhook is not done yet |
 | Expiry job: `/api/cron/expire-holds` (Vercel Cron daily, `CRON_SECRET`) calling `expire_held_bookings`; expired holds are also released lazily on every availability check | Built |
-| Booking lookup by code, per-IP rate limit at the edge | Not started |
+| Booking lookup by code (`/consultar`, code + last 4 phone digits, `site_booking_lookup`, 7 SQL checks; applied to alojar-dev) | Built |
+| Per-IP rate limit at the edge (limits guessing of the lookup and holds) | Not started, infra rule in Vercel |
 
 ## Requirements noted for later phases
 

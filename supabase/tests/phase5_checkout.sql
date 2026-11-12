@@ -274,6 +274,24 @@ select pg_temp.succeeds('tokens: the service role rotates tokens',
 select pg_temp.is('tokens: the new token is stored',
   (select access_token_enc from public.payment_accounts where organization_id = pg_temp.ctx('orgA')::uuid), 'enc-access-2');
 
+-- ================================================================ booking lookup by code
+
+select pg_temp.put('lookCode', (select code from public.bookings where id = pg_temp.ctx('bookMp')::uuid));
+select pg_temp.is('lookup: code plus the last four phone digits finds the booking',
+  pg_temp.as_anon(format($q$select (public.site_booking_lookup('cabanas-checkout', %L, '0001') ->> 'status')$q$, pg_temp.ctx('lookCode'))), 'confirmed');
+select pg_temp.is('lookup: the code is case-insensitive and the phone digits may carry other characters',
+  pg_temp.as_anon(format($q$select (public.site_booking_lookup('cabanas-checkout', %L, ' 0001 ') ->> 'status')$q$, lower(pg_temp.ctx('lookCode')))), 'confirmed');
+select pg_temp.fails('lookup: a wrong phone ending is refused',
+  pg_temp.as_anon(format($q$select public.site_booking_lookup('cabanas-checkout', %L, '9999')::text$q$, pg_temp.ctx('lookCode'))), 'booking_not_found');
+select pg_temp.fails('lookup: an unknown code is refused with the same answer',
+  pg_temp.as_anon($q$select public.site_booking_lookup('cabanas-checkout', 'ZZZZZZ', '0001')::text$q$), 'booking_not_found');
+select pg_temp.fails('lookup: a malformed phone ending is refused',
+  pg_temp.as_anon(format($q$select public.site_booking_lookup('cabanas-checkout', %L, '01')::text$q$, pg_temp.ctx('lookCode'))), 'booking_not_found');
+select pg_temp.fails('lookup: an unknown site is refused',
+  pg_temp.as_anon(format($q$select public.site_booking_lookup('no-such-site', %L, '0001')::text$q$, pg_temp.ctx('lookCode'))), 'booking_not_found');
+select pg_temp.is('lookup: the answer holds no personal data of the guest',
+  pg_temp.as_anon(format($q$select ((public.site_booking_lookup('cabanas-checkout', %L, '0001'))::text ~ '(\mAna\M|1155550001|guest_)')::text$q$, pg_temp.ctx('lookCode'))), 'false');
+
 -- ================================================================ summary
 
 select name, detail from t_results where not ok order by id;

@@ -923,6 +923,46 @@
     "step2Title": "Completá tus datos",
     "step2Text": "Nombre y teléfono, para que podamos contactarte.",
     "step3Title": "Pagá y listo",
-    "step3Text": "Pagás la seña o el total y tu reserva queda confirmada."
+    "step3Text": "Pagás la seña o el total y tu reserva queda confirmada.",
+    "myBooking": "Mi reserva",
+    "lookup": {
+      "title": "Consultar mi reserva",
+      "intro": "Ingresá el código que te dimos al reservar y los últimos 4 números de tu teléfono.",
+      "code": "Código de reserva",
+      "phone": "Últimos 4 números de tu teléfono",
+      "phoneHint": "Los de la reserva, por ejemplo 1234.",
+      "search": "Ver mi reserva",
+      "searching": "Buscando…",
+      "holdUntil": "Tus fechas están guardadas hasta el {deadline}.",
+      "errors": {
+        "codeInvalid": "El código tiene 6 letras y números.",
+        "phoneInvalid": "Escribí los 4 últimos números de tu teléfono.",
+        "notFound": "No encontramos una reserva con esos datos. Revisá el código y el teléfono.",
+        "generic": "No pudimos buscar tu reserva. Probá de nuevo."
+      },
+      "status": {
+        "pending_payment": "Esperando el pago",
+        "confirmed": "Reserva confirmada",
+        "checked_in": "Estás alojado",
+        "checked_out": "Estadía finalizada",
+        "cancelled": "Reserva cancelada"
+      },
+      "statusHelp": {
+        "pending_payment": "Todavía no recibimos el pago. Si no se paga a tiempo, las fechas se liberan.",
+        "confirmed": "Tus fechas están reservadas. Te esperamos.",
+        "checked_in": "Que disfrutes tu estadía.",
+        "checked_out": "Gracias por habernos elegido.",
+        "cancelled": "Esta reserva ya no está activa. Si fue un error, escribinos."
+      },
+      "fields": {
+        "code": "Código",
+        "property": "Lugar",
+        "unit": "Alojamiento",
+        "dates": "Fechas",
+        "guests": "Personas",
+        "total": "Total",
+        "paid": "Pagado"
+      }
+    }
   }
 }
