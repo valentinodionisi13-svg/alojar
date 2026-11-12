@@ -73,8 +73,8 @@ payment by Mercado Pago or by transfer (alias + WhatsApp) chosen per organizatio
 | --- | --- |
 | Six template designs in the design canvas (Cabañas, Costa, Urbano, Hostel, Departamentos, Hotel boutique), customization panel, payment screen | Done, chosen by the owner |
 | ADR 0019 | Accepted 2026-11-12 |
-| Database: sites, held bookings, public functions, payment settings (migration 11) | Done, 99 SQL checks |
-| Guest Mercado Pago checkout (service-role path without a signed-in user, rule 11) | Waiting for the owner's approval |
+| Database: sites, held bookings, public functions, payment settings (migration 11) | Done, 99 SQL checks; applied to alojar-dev 2026-11-12, advisor shows only the intentional new notices |
+| Guest Mercado Pago checkout (service-role path without a signed-in user) | Approved 2026-11-12 (ADR 0020), not built |
 | Everything else (site renderer, templates, panel editor, payment flow, email) | Not started |
 
 ## Requirements noted for later phases
