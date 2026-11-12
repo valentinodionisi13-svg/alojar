@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { saveSite } from "./actions";
 import type { FormState, SiteContent } from "./schemas";
+import { TemplatePreview } from "./template-preview";
 import { ACCENTS, FONT_PAIRS, TEMPLATES, type SectionKey, type TemplateKey } from "./templates";
 
 export type SiteFormValues = {
@@ -15,6 +16,29 @@ export type SiteFormValues = {
   template: TemplateKey;
   published: boolean;
   content: SiteContent;
+};
+
+/** A numbered step: the editor is a short sequence, so people always know where they are. */
+function Step({ id, number, title, help, children }: { id: string; number: number; title: string; help?: string; children: React.ReactNode }) {
+  const t = useTranslations("sites");
+  return (
+    <section className="glass flex flex-col gap-5 rounded-panel p-5 sm:p-7" aria-labelledby={id}>
+      <header className="flex items-start gap-4">
+        <span aria-hidden="true" className="cta flex size-11 shrink-0 items-center justify-center rounded-full text-lg font-semibold text-accent-contrast">{number}</span>
+        <div className="flex flex-col gap-1">
+          <h2 id={id} className="text-xl font-semibold leading-tight"><span className="sr-only">{t("step", { number })}: </span>{title}</h2>
+          {help ? <p className="text-base text-muted">{help}</p> : null}
+        </div>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+const FONT_SAMPLE: Record<string, string> = {
+  classic: "font-serif text-2xl",
+  modern: "font-sans text-2xl font-medium",
+  strong: "font-sans text-2xl font-extrabold uppercase tracking-tight",
 };
 
 /** Shows, hides and reorders the sections. The order travels as JSON in one hidden field. */
@@ -32,25 +56,26 @@ function SectionsEditor({ initial }: { initial: { key: SectionKey; visible: bool
   const toggle = (index: number) => setItems((list) => list.map((item, i) => (i === index ? { ...item, visible: !item.visible } : item)));
 
   return (
-    <fieldset className="flex flex-col gap-3">
-      <legend className="text-sm font-medium">{t("title")}</legend>
-      <p className="text-[13px] text-muted">{t("hint")}</p>
+    <div className="flex flex-col gap-3">
       <input type="hidden" name="sections" value={JSON.stringify(items)} />
       <ul className="flex flex-col gap-2">
         {items.map((item, index) => (
-          <li key={item.key} className="glass-soft flex flex-wrap items-center justify-between gap-2 rounded-control px-3 py-2">
-            <label className="flex min-h-11 items-center gap-3 text-[15px]">
-              <input type="checkbox" checked={item.visible} onChange={() => toggle(index)} className="size-5" />
-              {t(`names.${item.key}`)}
+          <li key={item.key} className="glass-soft flex flex-wrap items-center justify-between gap-3 rounded-control px-4 py-2">
+            <label className="flex min-h-12 flex-1 cursor-pointer items-center gap-3 text-base">
+              <input type="checkbox" checked={item.visible} onChange={() => toggle(index)} className="size-6" />
+              <span className="flex flex-col">
+                <span className="font-medium">{t(`names.${item.key}`)}</span>
+                <span className="text-sm text-muted">{item.visible ? t("shown") : t("hidden")}</span>
+              </span>
             </label>
-            <span className="flex gap-1">
-              <Button type="button" variant="secondary" disabled={index === 0} onClick={() => move(index, -1)} aria-label={t("up", { name: t(`names.${item.key}`) })}>↑</Button>
-              <Button type="button" variant="secondary" disabled={index === items.length - 1} onClick={() => move(index, 1)} aria-label={t("down", { name: t(`names.${item.key}`) })}>↓</Button>
+            <span className="flex gap-2">
+              <Button type="button" variant="secondary" disabled={index === 0} onClick={() => move(index, -1)} aria-label={t("up", { name: t(`names.${item.key}`) })}>↑ {t("upShort")}</Button>
+              <Button type="button" variant="secondary" disabled={index === items.length - 1} onClick={() => move(index, 1)} aria-label={t("down", { name: t(`names.${item.key}`) })}>↓ {t("downShort")}</Button>
             </span>
           </li>
         ))}
       </ul>
-    </fieldset>
+    </div>
   );
 }
 
@@ -58,19 +83,99 @@ export function SiteForm({ initial, rootDomain }: { initial: SiteFormValues; roo
   const t = useTranslations("sites");
   const [state, action, pending] = useActionState<FormState, FormData>(saveSite, {});
   const fe = state.fieldErrors ?? {};
-  const known = (ACCENTS as readonly string[]).includes(initial.content.accent);
+  const known = (ACCENTS as readonly string[]).includes(initial.content.accent.toLowerCase());
   const [accent, setAccent] = useState(initial.content.accent);
+  const inputClass = "min-h-12 glass-input rounded-control px-3 text-base";
 
   return (
-    <form action={action} className="flex flex-col gap-8" noValidate>
+    <form action={action} className="flex flex-col gap-6" noValidate>
       <input type="hidden" name="propertyId" value={initial.propertyId} />
       {state.error ? <Alert>{state.error}</Alert> : null}
+      {fe.subdomain ? <Alert>{t("address.fixThis")}</Alert> : null}
       {state.done ? <Alert tone="success">{t("saved")}</Alert> : null}
 
-      <section className="glass flex flex-col gap-4 rounded-panel p-6" aria-labelledby="site-address">
-        <h2 id="site-address" className="text-lg font-semibold">{t("address.title")}</h2>
+      <Step id="site-template" number={1} title={t("template.title")} help={t("template.help")}>
+        <fieldset className="grid gap-4 sm:grid-cols-2">
+          <legend className="sr-only">{t("template.title")}</legend>
+          {TEMPLATES.map((key) => (
+            <label key={key} className="glass-soft group relative flex cursor-pointer flex-col gap-3 rounded-panel p-3 transition-shadow has-[:checked]:ring-4 has-[:checked]:ring-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2">
+              <input type="radio" name="template" value={key} defaultChecked={initial.template === key} className="peer sr-only" />
+              <TemplatePreview template={key} />
+              <span className="flex items-start justify-between gap-2 px-1">
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-lg font-semibold">{t(`template.names.${key}`)}</span>
+                  <span className="text-[15px] text-muted">{t(`template.hints.${key}`)}</span>
+                </span>
+                <span className="cta hidden shrink-0 rounded-full px-3 py-1 text-sm font-medium text-accent-contrast group-has-[:checked]:inline-block">{t("template.chosen")}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {fe.template ? <p className="text-base text-danger">{fe.template}</p> : null}
+      </Step>
+
+      <Step id="site-style" number={2} title={t("style.title")} help={t("style.help")}>
+        <fieldset className="flex flex-col gap-3">
+          <legend className="text-base font-medium">{t("style.accent")}</legend>
+          <div className="flex flex-wrap gap-4">
+            {ACCENTS.map((color) => (
+              <label key={color} className="flex cursor-pointer flex-col items-center gap-1.5">
+                <span className="relative flex size-14 items-center justify-center rounded-full has-[:checked]:ring-4 has-[:checked]:ring-foreground has-[:checked]:ring-offset-2" style={{ backgroundColor: color }}>
+                  <input type="radio" name="accent" value={color} checked={accent.toLowerCase() === color} onChange={() => setAccent(color)} className="peer sr-only" />
+                  <span aria-hidden="true" className="hidden text-xl font-bold text-white peer-checked:inline">✓</span>
+                </span>
+                <span className="text-sm">{t(`style.colors.${color.slice(1)}`)}</span>
+              </label>
+            ))}
+          </div>
+          <details className="mt-1" open={!known || Boolean(fe.accent)}>
+            <summary className="min-h-11 cursor-pointer py-2 text-base underline">{t("style.otherColor")}</summary>
+            <div className="max-w-xs pt-2">
+              <Field label={t("style.accentCustom")} name="accentCustom" id="accent-custom" autoComplete="off" defaultValue={known ? "" : initial.content.accent} placeholder="#2f6f62" hint={t("style.accentHint")} error={fe.accent} />
+            </div>
+          </details>
+        </fieldset>
+        <fieldset className="flex flex-col gap-3">
+          <legend className="text-base font-medium">{t("style.font")}</legend>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {FONT_PAIRS.map((key) => (
+              <label key={key} className="glass-soft flex cursor-pointer flex-col gap-1 rounded-control p-4 has-[:checked]:ring-4 has-[:checked]:ring-accent">
+                <input type="radio" name="fontPair" value={key} defaultChecked={initial.content.fontPair === key} className="sr-only" />
+                <span className={FONT_SAMPLE[key]}>{t("style.sample")}</span>
+                <span className="text-[15px] text-muted">{t(`style.fonts.${key}`)}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </Step>
+
+      <Step id="site-texts" number={3} title={t("texts.title")} help={t("texts.help")}>
+        <Field label={t("texts.heroTitle")} name="heroTitle" id="hero-title" maxLength={80} defaultValue={initial.content.heroTitle} hint={t("texts.heroTitleHint")} error={fe.heroTitle} />
+        <Field label={t("texts.heroSubtitle")} name="heroSubtitle" id="hero-subtitle" maxLength={200} defaultValue={initial.content.heroSubtitle} error={fe.heroSubtitle} />
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="subdomain" className="text-sm font-medium">{t("address.label")}</label>
+          <label htmlFor="about" className="text-sm font-medium">{t("texts.about")}</label>
+          <textarea id="about" name="about" rows={5} maxLength={1000} defaultValue={initial.content.about} className="glass-input rounded-control px-3 py-2 text-base" />
+          {fe.about ? <p className="text-[13px] text-danger">{fe.about}</p> : null}
+        </div>
+      </Step>
+
+      <Step id="site-contact" number={4} title={t("contact.title")} help={t("contact.help")}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("contact.whatsapp")} name="contactWhatsapp" id="contact-whatsapp" inputMode="tel" autoComplete="off" defaultValue={initial.content.contact.whatsapp} hint={t("contact.whatsappHint")} error={fe.contactWhatsapp} />
+          <Field label={t("contact.email")} name="contactEmail" id="contact-email" type="email" autoComplete="off" defaultValue={initial.content.contact.email} error={fe.contactEmail} />
+          <Field label={t("contact.address")} name="contactAddress" id="contact-address" maxLength={200} defaultValue={initial.content.contact.address} error={fe.contactAddress} />
+          <Field label={t("contact.instagram")} name="contactInstagram" id="contact-instagram" maxLength={60} defaultValue={initial.content.contact.instagram} error={fe.contactInstagram} />
+        </div>
+      </Step>
+
+      <Step id="site-sections" number={5} title={t("sections.title")} help={t("sections.hint")}>
+        <SectionsEditor initial={initial.content.sections} />
+        {fe.sections ? <p className="text-base text-danger">{fe.sections}</p> : null}
+      </Step>
+
+      <Step id="site-address" number={6} title={t("address.title")} help={t("address.help")}>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="subdomain" className="text-base font-medium">{t("address.label")}</label>
           <div className="flex flex-wrap items-center gap-2">
             <input
               id="subdomain"
@@ -81,87 +186,22 @@ export function SiteForm({ initial, rootDomain }: { initial: SiteFormValues; roo
               spellCheck={false}
               aria-invalid={fe.subdomain ? true : undefined}
               aria-describedby={fe.subdomain ? "subdomain-error" : undefined}
-              className="min-h-11 min-w-48 flex-1 glass-input rounded-control px-3 text-[15px] aria-[invalid=true]:border-danger"
+              className={`${inputClass} min-w-48 flex-1 aria-[invalid=true]:border-danger`}
             />
-            <span className="text-[15px] text-muted">.{rootDomain}</span>
+            <span className="text-base text-muted">.{rootDomain}</span>
           </div>
-          <p className="text-[13px] text-muted">{t("address.hint")}</p>
-          {fe.subdomain ? <p id="subdomain-error" className="text-[13px] text-danger">{fe.subdomain}</p> : null}
+          <p className="text-sm text-muted">{t("address.hint")}</p>
+          {fe.subdomain ? <p id="subdomain-error" className="text-base text-danger">{fe.subdomain}</p> : null}
         </div>
-        <label className="flex min-h-11 items-center gap-3 text-[15px]">
-          <input type="checkbox" name="published" defaultChecked={initial.published} className="size-5" />
-          <span className="flex flex-col"><span>{t("address.published")}</span><span className="text-[13px] text-muted">{t("address.publishedHint")}</span></span>
+        <label className="glass-soft flex min-h-14 cursor-pointer items-center gap-4 rounded-control px-4 py-3 text-base">
+          <input type="checkbox" name="published" defaultChecked={initial.published} className="size-6" />
+          <span className="flex flex-col"><span className="font-medium">{t("address.published")}</span><span className="text-sm text-muted">{t("address.publishedHint")}</span></span>
         </label>
-      </section>
+      </Step>
 
-      <section className="glass flex flex-col gap-4 rounded-panel p-6" aria-labelledby="site-template">
-        <h2 id="site-template" className="text-lg font-semibold">{t("template.title")}</h2>
-        <fieldset className="grid gap-3 sm:grid-cols-2">
-          <legend className="sr-only">{t("template.title")}</legend>
-          {TEMPLATES.map((key) => (
-            <label key={key} className="glass-soft flex min-h-11 cursor-pointer items-start gap-3 rounded-control p-3 has-[:checked]:ring-2 has-[:checked]:ring-accent">
-              <input type="radio" name="template" value={key} defaultChecked={initial.template === key} className="mt-1 size-5" />
-              <span className="flex flex-col"><span className="font-medium">{t(`template.names.${key}`)}</span><span className="text-[13px] text-muted">{t(`template.hints.${key}`)}</span></span>
-            </label>
-          ))}
-        </fieldset>
-        {fe.template ? <p className="text-[13px] text-danger">{fe.template}</p> : null}
-      </section>
-
-      <section className="glass flex flex-col gap-5 rounded-panel p-6" aria-labelledby="site-style">
-        <h2 id="site-style" className="text-lg font-semibold">{t("style.title")}</h2>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-sm font-medium">{t("style.accent")}</legend>
-          <div className="flex flex-wrap gap-3">
-            {ACCENTS.map((color) => (
-              <label key={color} className="relative flex size-11 cursor-pointer items-center justify-center rounded-full has-[:checked]:ring-2 has-[:checked]:ring-foreground has-[:checked]:ring-offset-2" style={{ backgroundColor: color }}>
-                <input type="radio" name="accent" value={color} checked={accent.toLowerCase() === color} onChange={() => setAccent(color)} className="sr-only" aria-label={color} />
-              </label>
-            ))}
-          </div>
-          <div className="max-w-xs">
-            <Field label={t("style.accentCustom")} name="accentCustom" id="accent-custom" autoComplete="off" defaultValue={known ? "" : initial.content.accent} placeholder="#2f6f62" hint={t("style.accentHint")} error={fe.accent} />
-          </div>
-        </fieldset>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-sm font-medium">{t("style.font")}</legend>
-          {FONT_PAIRS.map((key) => (
-            <label key={key} className="flex min-h-11 items-center gap-3 text-[15px]">
-              <input type="radio" name="fontPair" value={key} defaultChecked={initial.content.fontPair === key} className="size-5" />
-              {t(`style.fonts.${key}`)}
-            </label>
-          ))}
-        </fieldset>
-      </section>
-
-      <section className="glass flex flex-col gap-5 rounded-panel p-6" aria-labelledby="site-texts">
-        <h2 id="site-texts" className="text-lg font-semibold">{t("texts.title")}</h2>
-        <Field label={t("texts.heroTitle")} name="heroTitle" id="hero-title" maxLength={80} defaultValue={initial.content.heroTitle} hint={t("texts.heroTitleHint")} error={fe.heroTitle} />
-        <Field label={t("texts.heroSubtitle")} name="heroSubtitle" id="hero-subtitle" maxLength={200} defaultValue={initial.content.heroSubtitle} error={fe.heroSubtitle} />
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="about" className="text-sm font-medium">{t("texts.about")}</label>
-          <textarea id="about" name="about" rows={5} maxLength={1000} defaultValue={initial.content.about} className="glass-input rounded-control px-3 py-2 text-[15px]" />
-          {fe.about ? <p className="text-[13px] text-danger">{fe.about}</p> : null}
-        </div>
-      </section>
-
-      <section className="glass flex flex-col gap-5 rounded-panel p-6" aria-labelledby="site-contact">
-        <h2 id="site-contact" className="text-lg font-semibold">{t("contact.title")}</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("contact.whatsapp")} name="contactWhatsapp" id="contact-whatsapp" inputMode="tel" autoComplete="off" defaultValue={initial.content.contact.whatsapp} hint={t("contact.whatsappHint")} error={fe.contactWhatsapp} />
-          <Field label={t("contact.email")} name="contactEmail" id="contact-email" type="email" autoComplete="off" defaultValue={initial.content.contact.email} error={fe.contactEmail} />
-          <Field label={t("contact.address")} name="contactAddress" id="contact-address" maxLength={200} defaultValue={initial.content.contact.address} error={fe.contactAddress} />
-          <Field label={t("contact.instagram")} name="contactInstagram" id="contact-instagram" maxLength={60} defaultValue={initial.content.contact.instagram} error={fe.contactInstagram} />
-        </div>
-      </section>
-
-      <section className="glass flex flex-col gap-4 rounded-panel p-6" aria-labelledby="site-sections">
-        <h2 id="site-sections" className="sr-only">{t("sections.title")}</h2>
-        <SectionsEditor initial={initial.content.sections} />
-        {fe.sections ? <p className="text-[13px] text-danger">{fe.sections}</p> : null}
-      </section>
-
-      <div><Button type="submit" disabled={pending}>{t("submit")}</Button></div>
+      <div className="glass sticky bottom-3 z-20 flex justify-center rounded-panel p-3">
+        <Button type="submit" disabled={pending} className="min-h-12 w-full max-w-md text-base">{pending ? t("saving") : t("submit")}</Button>
+      </div>
     </form>
   );
 }

@@ -674,7 +674,7 @@
   },
   "sites": {
     "title": "Sitio web",
-    "intro": "Elegí cómo se ve la página donde tus huéspedes reservan. Cada propiedad tiene su propio sitio.",
+    "intro": "Acá armás la página donde tus huéspedes ven los alojamientos y reservan. Seguí los pasos de arriba hacia abajo y al final tocá «Guardar cambios».",
     "propertyPicker": "Elegir propiedad",
     "noProperties": "Primero cargá una propiedad.",
     "noPublicPageYet": "La página pública todavía no está lista para visitar: estamos terminando de armarla. Podés ir dejando todo configurado desde acá.",
@@ -684,11 +684,13 @@
       "title": "Dirección y publicación",
       "label": "Dirección del sitio",
       "hint": "Solo minúsculas, números y guiones (de 3 a 50 caracteres).",
-      "published": "Publicar el sitio",
-      "publishedHint": "Cuando esté desmarcado, nadie puede ver ni reservar en el sitio."
+      "published": "Mostrar el sitio al público",
+      "publishedHint": "Si lo dejás sin marcar, nadie puede ver ni reservar. Podés dejarlo así hasta que esté todo listo.",
+      "help": "Es el link que le vas a pasar a tus huéspedes.",
+      "fixThis": "Revisá la dirección del sitio, en el paso 6."
     },
     "template": {
-      "title": "Plantilla",
+      "title": "Elegí cómo querés que se vea",
       "names": {
         "cabanas": "Cabañas",
         "costa": "Costa",
@@ -704,38 +706,53 @@
         "hostel": "Colores fuertes y camas por separado, para hostels.",
         "departamentos": "Tarjetas suaves con comodidades, para departamentos.",
         "boutique": "Bordó y arena, habitaciones con foto grande."
-      }
+      },
+      "help": "Tocá el diseño que más te guste. Después podés cambiarlo cuando quieras.",
+      "chosen": "Elegida"
     },
     "style": {
-      "title": "Estilo",
+      "title": "Color y letra",
       "accent": "Color principal",
       "accentCustom": "Otro color (opcional)",
       "accentHint": "Código de color con #, por ejemplo #2f6f62. Si lo completás, se usa en lugar de los círculos.",
-      "font": "Tipografía",
+      "font": "Tipo de letra",
       "fonts": {
-        "classic": "Clásica: títulos con serif",
-        "modern": "Moderna: todo sin serif",
-        "strong": "Marcada: títulos condensados"
+        "classic": "Clásica",
+        "modern": "Moderna",
+        "strong": "Marcada"
+      },
+      "help": "Elegí un color y un tipo de letra. Se aplican sobre el diseño que elegiste.",
+      "otherColor": "Usar otro color",
+      "sample": "Cabañas del Lago",
+      "colors": {
+        "2f6f62": "Verde",
+        "c8872b": "Ocre",
+        "1f6fb2": "Azul",
+        "7a4fd0": "Violeta",
+        "d6493e": "Rojo",
+        "1b1f24": "Negro"
       }
     },
     "texts": {
-      "title": "Textos",
+      "title": "Textos de la portada",
       "heroTitle": "Título de la portada",
       "heroTitleHint": "Si lo dejás vacío se usa el nombre de la propiedad.",
       "heroSubtitle": "Bajada de la portada",
-      "about": "Sobre el lugar"
+      "about": "Sobre el lugar",
+      "help": "Lo primero que lee el huésped al entrar."
     },
     "contact": {
-      "title": "Contacto",
+      "title": "Datos de contacto",
       "whatsapp": "WhatsApp",
       "whatsappHint": "Con código de país, solo números.",
       "email": "Email",
       "address": "Dirección del lugar",
-      "instagram": "Instagram"
+      "instagram": "Instagram",
+      "help": "Para que los huéspedes puedan escribirte o encontrarte."
     },
     "sections": {
-      "title": "Secciones",
-      "hint": "Marcá las que querés mostrar y cambiá el orden con las flechas.",
+      "title": "Qué mostrar en la página",
+      "hint": "Tildá lo que querés mostrar. Con los botones Subir y Bajar cambiás el orden.",
       "up": "Subir {name}",
       "down": "Bajar {name}",
       "names": {
@@ -745,7 +762,11 @@
         "amenities": "Servicios y comodidades",
         "location": "Cómo llegar y mapa",
         "faq": "Preguntas frecuentes"
-      }
+      },
+      "shown": "Se muestra",
+      "hidden": "Oculta",
+      "upShort": "Subir",
+      "downShort": "Bajar"
     },
     "errors": {
       "invalidValue": "Revisá este dato.",
@@ -764,6 +785,8 @@
       "addressLong": "La dirección admite hasta 200 caracteres.",
       "instagramLong": "El usuario de Instagram admite hasta 60 caracteres.",
       "organization_suspended": "La organización está suspendida y no admite cambios."
-    }
+    },
+    "step": "Paso {number}",
+    "saving": "Guardando…"
   }
 }
