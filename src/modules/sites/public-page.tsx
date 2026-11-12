@@ -6,7 +6,8 @@ import { formatMoney } from "@/modules/accommodations";
 import { FONTS, THEMES, readableOn } from "./public-theme";
 import type { SiteData, StayQuote, UnitTypeView } from "./public-data";
 import { Icon } from "./icons";
-import { SceneImage, type SceneKind } from "./scene-image";
+import type { SceneKind } from "./scene-image";
+import { SitePicture } from "./site-picture";
 import type { SectionKey, TemplateKey } from "./templates";
 
 export type PublicSearch = { checkIn: string; checkOut: string; guests: number; today: string; error?: string };
@@ -118,7 +119,7 @@ function Hero({ site, search, t }: { site: SiteData; search: PublicSearch; t: T 
     return (
       <section aria-labelledby="titulo" className="relative isolate mb-16">
         <div className="absolute inset-0 -z-10 overflow-hidden">
-          <SceneImage kind={SCENE_BY_TEMPLATE[template]} className="size-full" />
+          <SitePicture path={site.content.media.cover} scene={SCENE_BY_TEMPLATE[template]} className="size-full" priority />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/35 to-black/20" />
         </div>
         <div className="mx-auto flex max-w-5xl flex-col gap-10 px-5 pt-24 text-white sm:pt-36">
@@ -150,7 +151,7 @@ function Hero({ site, search, t }: { site: SiteData; search: PublicSearch; t: T 
           <span aria-hidden="true" className="h-0.5 w-24 bg-(--main)" />
           {subtitle ? <p className="max-w-xl text-xl">{subtitle}</p> : null}
         </div>
-        <SceneImage kind={SCENE_BY_TEMPLATE[template]} className="aspect-[16/8] w-full [border:var(--line)]" />
+        <SitePicture path={site.content.media.cover} scene={SCENE_BY_TEMPLATE[template]} className="aspect-[16/8] w-full [border:var(--line)]" priority />
         <div className="w-full text-left"><SearchForm search={search} template={template} t={t} /></div>
       </section>
     );
@@ -176,9 +177,25 @@ function Facts({ facts }: { facts: Fact[] }) {
   );
 }
 
+function MorePhotos({ photos, unit, t }: { photos: string[]; unit: string; t: T }) {
+  if (photos.length === 0) return null;
+  return (
+    <details className="mt-1">
+      <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold underline underline-offset-4">{t("morePhotos", { n: photos.length })}</summary>
+      <ul className="mt-2 grid grid-cols-2 gap-2">
+        {photos.map((p, i) => (
+          <li key={p}><SitePicture path={p} scene="room" alt={t("unitPhotoAlt", { unit, n: i + 2 })} sizes="(min-width: 640px) 25vw, 50vw" className="aspect-[4/3] w-full [border-radius:var(--radius)]" /></li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function Units({ site, views, t }: { site: SiteData; views: UnitView[]; t: T }) {
   const layout = LIST_BY_TEMPLATE[site.template];
   const scene = SCENE_BY_TEMPLATE[site.template];
+  const photosOf = (v: UnitView) => site.content.media.units[v.unit.id] ?? [];
+  const more = (v: UnitView) => <MorePhotos photos={layout === "table" ? photosOf(v) : photosOf(v).slice(1)} unit={v.unit.name} t={t} />;
   const heading = "font-(--heading) [font-weight:var(--heading-weight)] [text-transform:var(--heading-transform)] [letter-spacing:var(--tracking)]";
   const card = "flex flex-col overflow-hidden bg-(--surface) [border:var(--line)] [border-radius:var(--radius)]";
   const hard = site.template === "hostel" ? "shadow-[6px_6px_0_var(--ink)]" : "";
@@ -194,6 +211,7 @@ function Units({ site, views, t }: { site: SiteData; views: UnitView[]; t: T }) 
             <div className="flex flex-col gap-1">
               <h3 className={`${heading} text-xl`}>{v.unit.name}</h3>
               <Facts facts={v.facts} />
+                {more(v)}
             </div>
             <div className="flex flex-col gap-2 sm:items-end">
               <p className="text-xl font-bold text-(--main)">{v.price}<span className="ml-2 text-base font-normal text-(--muted)">{v.priceNote}</span></p>
@@ -208,12 +226,13 @@ function Units({ site, views, t }: { site: SiteData; views: UnitView[]; t: T }) 
       <ul className="flex flex-col gap-4">
         {views.map((v) => (
           <li key={v.unit.id} className={`${card} sm:flex-row`}>
-            <SceneImage kind={scene} className="aspect-[16/10] w-full sm:aspect-auto sm:w-72 sm:shrink-0" />
+            <SitePicture path={photosOf(v)[0]} scene={scene} alt={t("unitPhotoAlt", { unit: v.unit.name, n: 1 })} sizes="(min-width: 640px) 288px, 100vw" className="aspect-[16/10] w-full sm:aspect-auto sm:w-72 sm:shrink-0" />
             <div className="flex flex-1 flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
               <div className="flex flex-col gap-1.5">
                 <h3 className={`${heading} text-2xl`}>{v.unit.name}</h3>
                 {v.unit.description ? <p className="text-base">{v.unit.description}</p> : null}
                 <Facts facts={v.facts} />
+                {more(v)}
               </div>
               <div className="flex flex-col gap-2 sm:items-end">
                 <p className="text-2xl font-bold text-(--main)">{v.price}</p>
@@ -230,12 +249,13 @@ function Units({ site, views, t }: { site: SiteData; views: UnitView[]; t: T }) 
       <ul className="flex flex-col gap-10">
         {views.map((v) => (
           <li key={v.unit.id} className="flex flex-col gap-4">
-            <SceneImage kind={scene} className="aspect-[16/8] w-full [border:var(--line)]" />
+            <SitePicture path={photosOf(v)[0]} scene={scene} alt={t("unitPhotoAlt", { unit: v.unit.name, n: 1 })} className="aspect-[16/8] w-full [border:var(--line)]" />
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div className="flex flex-col gap-1.5">
                 <h3 className={`${heading} text-3xl`}>{v.unit.name}</h3>
                 {v.unit.description ? <p className="max-w-xl text-lg">{v.unit.description}</p> : null}
                 <Facts facts={v.facts} />
+                {more(v)}
               </div>
               <div className="flex flex-col gap-2 sm:items-end">
                 <p className="text-2xl font-bold text-(--main)">{v.price}</p>
@@ -253,12 +273,13 @@ function Units({ site, views, t }: { site: SiteData; views: UnitView[]; t: T }) 
       <ul className={`grid gap-6 ${cols}`}>
         {views.map((v) => (
           <li key={v.unit.id} className={`${card} ${hard}`}>
-            <SceneImage kind={scene} className="aspect-[16/10] w-full" />
+            <SitePicture path={photosOf(v)[0]} scene={scene} alt={t("unitPhotoAlt", { unit: v.unit.name, n: 1 })} sizes="(min-width: 1024px) 336px, (min-width: 640px) 50vw, 100vw" className="aspect-[16/10] w-full" />
             <div className="flex flex-1 flex-col justify-between gap-4 p-5">
               <div className="flex flex-col gap-1.5">
                 <h3 className={`${heading} text-2xl`}>{v.unit.name}</h3>
                 {v.unit.description ? <p className="text-base">{v.unit.description}</p> : null}
                 <Facts facts={v.facts} />
+                {more(v)}
               </div>
               <div className="flex flex-col gap-2">
                 <p className="text-2xl font-bold text-(--main)">{v.price}<span className="ml-2 text-base font-normal text-(--muted)">{v.priceNote}</span></p>
@@ -379,7 +400,10 @@ export async function SiteShell({ site, skipTo = "#alojamientos", children }: { 
       <a href={skipTo} className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3 focus:text-black">{t("skip")}</a>
       <header className="bg-(--surface) [border-bottom:var(--line)]">
         <nav aria-label={t("menu")} className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-3">
-          <Link href="/" className="font-(--heading) text-xl [font-weight:var(--heading-weight)] [text-transform:var(--heading-transform)]">{site.property.name}</Link>
+          <Link href="/" className="flex min-h-11 items-center gap-3 font-(--heading) text-xl [font-weight:var(--heading-weight)] [text-transform:var(--heading-transform)]">
+            {site.content.media.logo ? <SitePicture path={site.content.media.logo} scene="room" fit="contain" alt={t("logoAlt", { name: site.property.name })} sizes="160px" className="h-10 w-28" /> : null}
+            {site.content.media.logo ? <span className="sr-only">{site.property.name}</span> : site.property.name}
+          </Link>
           <span className="flex gap-5 text-base font-medium">
             <Link href="/#alojamientos" className="flex min-h-11 items-center underline-offset-4 hover:underline">{t("units")}</Link>
             <Link href="/consultar" className="flex min-h-11 items-center underline-offset-4 hover:underline">{t("myBooking")}</Link>
@@ -429,8 +453,15 @@ export async function PublicSite({ site, quotes, search }: { site: SiteData; quo
       </div>
     ),
     accommodations: <Units key="accommodations" site={site} views={views} t={t} />,
-    // Photos need file storage, which comes with the photo upload; until then the gallery has nothing to show.
-    gallery: null,
+    gallery: site.content.media.gallery.length ? (
+      <Plain key="gallery" id="galeria" title={t("gallery")}>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {site.content.media.gallery.map((p, i) => (
+            <li key={p}><SitePicture path={p} scene="room" alt={t("galleryAlt", { name: site.property.name, n: i + 1 })} sizes="(min-width: 640px) 33vw, 50vw" className="aspect-[4/3] w-full [border-radius:var(--radius)]" /></li>
+          ))}
+        </ul>
+      </Plain>
+    ) : null,
     amenities: amenities.length ? (
       <Plain key="amenities" id="servicios" title={t("amenities")}>
         <ul className="flex flex-wrap gap-3">

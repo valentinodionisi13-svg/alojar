@@ -7,7 +7,7 @@ import { requirePermission } from "@/lib/auth/context";
 import { fromDatabaseError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { createClient } from "@/lib/supabase/server";
-import { siteSchema, type FormState } from "./schemas";
+import { readContent, siteSchema, type FormState } from "./schemas";
 
 async function invalid(error: ZodError): Promise<FormState> {
   const t = await getTranslations("sites.errors");
@@ -62,9 +62,12 @@ export async function saveSite(_prev: FormState, formData: FormData): Promise<Fo
 
   const context = await requirePermission("site.manage");
   const supabase = await createClient();
-  const { propertyId, subdomain, template, published, content } = parsed.data;
+  const { propertyId, subdomain, template, published } = parsed.data;
+  const { data: current } = await supabase.from("property_sites").select("id, content").eq("property_id", propertyId).maybeSingle();
+  // The form never carries photos: whatever was uploaded stays.
+  const content = { ...parsed.data.content, media: current ? readContent(current.content).media : parsed.data.content.media };
 
-  const { data: existing } = await supabase.from("property_sites").select("id").eq("property_id", propertyId).maybeSingle();
+  const existing = current;
   const { error } = existing
     ? await supabase.from("property_sites").update({ subdomain, template, published, content }).eq("id", existing.id)
     : await supabase

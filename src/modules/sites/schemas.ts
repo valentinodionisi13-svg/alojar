@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { brand } from "@/config/brand";
+import { emptyMedia, mediaSchema } from "./media";
 import { ACCENTS, FONT_PAIRS, SECTIONS, TEMPLATES, type FontPair, type SectionKey } from "./templates";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -27,6 +28,8 @@ export const siteContentSchema = z.object({
     address: optionalText(200, "addressLong"),
     instagram: optionalText(60, "instagramLong"),
   }),
+  /** Logo and photos. Not part of the editor form: the photo actions own it and saving the form keeps it. */
+  media: mediaSchema.default(emptyMedia()),
 });
 export type SiteContent = z.infer<typeof siteContentSchema>;
 
@@ -65,6 +68,7 @@ export function defaultContent(): SiteContent {
     fontPair: "classic" satisfies FontPair,
     sections: DEFAULT_SECTIONS.map((s) => ({ ...s })),
     contact: { whatsapp: "", email: "", address: "", instagram: "" },
+    media: emptyMedia(),
   };
 }
 

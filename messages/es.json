@@ -789,7 +789,43 @@
       "organization_suspended": "La organización está suspendida y no admite cambios."
     },
     "step": "Paso {number}",
-    "saving": "Guardando…"
+    "saving": "Guardando…",
+    "photos": {
+      "title": "Fotos y logo",
+      "intro": "Subí las fotos de tu complejo y de cada alojamiento. Se guardan apenas las subís: no hace falta apretar «Guardar».",
+      "saveFirst": "Primero guardá el sitio con el botón de arriba. Después vas a poder subir fotos.",
+      "logo": {
+        "title": "Logo",
+        "help": "Aparece arriba, junto al nombre. Funciona mejor un PNG con fondo transparente."
+      },
+      "cover": {
+        "title": "Foto de portada",
+        "help": "La foto grande del inicio. Mejor si es horizontal."
+      },
+      "gallery": {
+        "title": "Fotos del complejo",
+        "help": "Pileta, entrada, parque, vistas. Hasta {max} fotos."
+      },
+      "unit": {
+        "title": "Fotos de {name}",
+        "help": "Hasta {max} fotos. La primera es la que se ve en la lista de alojamientos."
+      },
+      "add": "Elegir foto",
+      "addMany": "Agregar fotos",
+      "replace": "Cambiar foto",
+      "remove": "Quitar",
+      "uploading": "Subiendo…",
+      "photoOf": "Foto {n} de {name}",
+      "errors": {
+        "invalid": "No pudimos procesar esa foto.",
+        "tooBig": "La foto es demasiado pesada.",
+        "type": "Usá una foto en formato JPG, PNG o WebP.",
+        "noSpace": "Se acabó el espacio de fotos de tu plan.",
+        "tooMany": "Llegaste al máximo de fotos en este lugar.",
+        "noSite": "Primero guardá el sitio.",
+        "generic": "No pudimos subir la foto. Probá de nuevo."
+      }
+    }
   },
   "publicSite": {
     "skip": "Ir a los alojamientos",
@@ -963,6 +999,11 @@
         "total": "Total",
         "paid": "Pagado"
       }
-    }
+    },
+    "gallery": "Galería",
+    "galleryAlt": "{name}, foto {n}",
+    "logoAlt": "Logo de {name}",
+    "unitPhotoAlt": "{unit}, foto {n}",
+    "morePhotos": "{n, plural, one {Ver # foto más} other {Ver # fotos más}}"
   }
 }

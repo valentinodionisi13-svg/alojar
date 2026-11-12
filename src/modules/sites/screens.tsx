@@ -6,6 +6,7 @@ import { brand } from "@/config/brand";
 import { getMemberContext } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
 import { SiteForm } from "./forms";
+import { PhotosEditor } from "./photos-editor";
 import { defaultContent, readContent, suggestSubdomain } from "./schemas";
 import { TEMPLATES, type TemplateKey } from "./templates";
 
@@ -38,6 +39,7 @@ export async function SiteScreen({ searchParams }: { searchParams: Promise<{ pro
   }
 
   const { data: site } = await supabase.from("property_sites").select("subdomain, template, published, content").eq("property_id", property.id).maybeSingle();
+  const { data: unitRows } = await supabase.from("unit_types").select("id, name").eq("property_id", property.id).order("name");
   const template: TemplateKey = TEMPLATES.find((k) => k === site?.template) ?? "cabanas";
 
   return (
@@ -74,6 +76,14 @@ export async function SiteScreen({ searchParams }: { searchParams: Promise<{ pro
           published: site?.published ?? false,
           content: site ? readContent(site.content) : defaultContent(),
         }}
+      />
+
+      <PhotosEditor
+        key={`fotos-${property.id}-${site ? "s" : "n"}`}
+        propertyId={property.id}
+        hasSite={Boolean(site)}
+        initial={site ? readContent(site.content).media : defaultContent().media}
+        unitTypes={(unitRows ?? []) as { id: string; name: string }[]}
       />
     </div>
   );
