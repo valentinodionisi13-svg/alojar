@@ -713,16 +713,13 @@
     "style": {
       "title": "Color y letra",
       "accent": "Color principal",
-      "accentCustom": "Otro color (opcional)",
-      "accentHint": "Código de color con #, por ejemplo #2f6f62. Si lo completás, se usa en lugar de los círculos.",
       "font": "Tipo de letra",
       "fonts": {
         "classic": "Clásica",
         "modern": "Moderna",
         "strong": "Marcada"
       },
-      "help": "Elegí un color y un tipo de letra. Se aplican sobre el diseño que elegiste.",
-      "otherColor": "Usar otro color",
+      "help": "Elegí el color principal y un tipo de letra. Se aplican sobre el diseño que elegiste.",
       "sample": "Cabañas del Lago",
       "colors": {
         "2f6f62": "Verde",
@@ -731,7 +728,12 @@
         "7a4fd0": "Violeta",
         "d6493e": "Rojo",
         "1b1f24": "Negro"
-      }
+      },
+      "picker": "Elegir color",
+      "pickerTitle": "Tocá el cuadrado para elegir el color",
+      "pickerHint": "Se abre un mapa de colores con gotero.",
+      "preview": "Así se ve el botón",
+      "quick": "O elegí uno rápido:"
     },
     "texts": {
       "title": "Textos de la portada",

@@ -41,7 +41,7 @@ export async function SiteScreen({ searchParams }: { searchParams: Promise<{ pro
   const template: TemplateKey = TEMPLATES.find((k) => k === site?.template) ?? "cabanas";
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-[28px] font-semibold tracking-tight">{t("title")}</h1>
         <p className="text-[15px] text-muted">{t("intro")}</p>

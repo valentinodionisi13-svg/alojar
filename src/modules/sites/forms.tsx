@@ -83,7 +83,6 @@ export function SiteForm({ initial, rootDomain }: { initial: SiteFormValues; roo
   const t = useTranslations("sites");
   const [state, action, pending] = useActionState<FormState, FormData>(saveSite, {});
   const fe = state.fieldErrors ?? {};
-  const known = (ACCENTS as readonly string[]).includes(initial.content.accent.toLowerCase());
   const [accent, setAccent] = useState(initial.content.accent);
   const inputClass = "min-h-12 glass-input rounded-control px-3 text-base";
 
@@ -115,25 +114,44 @@ export function SiteForm({ initial, rootDomain }: { initial: SiteFormValues; roo
       </Step>
 
       <Step id="site-style" number={2} title={t("style.title")} help={t("style.help")}>
-        <fieldset className="flex flex-col gap-3">
+        <fieldset className="flex flex-col gap-4">
           <legend className="text-base font-medium">{t("style.accent")}</legend>
-          <div className="flex flex-wrap gap-4">
-            {ACCENTS.map((color) => (
-              <label key={color} className="flex cursor-pointer flex-col items-center gap-1.5">
-                <span className="relative flex size-14 items-center justify-center rounded-full has-[:checked]:ring-4 has-[:checked]:ring-foreground has-[:checked]:ring-offset-2" style={{ backgroundColor: color }}>
-                  <input type="radio" name="accent" value={color} checked={accent.toLowerCase() === color} onChange={() => setAccent(color)} className="peer sr-only" />
-                  <span aria-hidden="true" className="hidden text-xl font-bold text-white peer-checked:inline">✓</span>
-                </span>
-                <span className="text-sm">{t(`style.colors.${color.slice(1)}`)}</span>
-              </label>
-            ))}
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="glass-soft flex cursor-pointer items-center gap-4 rounded-control p-3 pr-5">
+              <input
+                type="color"
+                name="accent"
+                value={accent.toLowerCase()}
+                onChange={(event) => setAccent(event.target.value)}
+                aria-label={t("style.picker")}
+                className="h-16 w-20 cursor-pointer rounded-control border-0 bg-transparent p-0"
+              />
+              <span className="flex flex-col">
+                <span className="text-base font-medium">{t("style.pickerTitle")}</span>
+                <span className="text-sm text-muted">{t("style.pickerHint")}</span>
+              </span>
+            </label>
+            <span className="rounded-full px-5 py-3 text-base font-semibold text-white" style={{ backgroundColor: accent }} aria-hidden="true">{t("style.preview")}</span>
           </div>
-          <details className="mt-1" open={!known || Boolean(fe.accent)}>
-            <summary className="min-h-11 cursor-pointer py-2 text-base underline">{t("style.otherColor")}</summary>
-            <div className="max-w-xs pt-2">
-              <Field label={t("style.accentCustom")} name="accentCustom" id="accent-custom" autoComplete="off" defaultValue={known ? "" : initial.content.accent} placeholder="#2f6f62" hint={t("style.accentHint")} error={fe.accent} />
+          {fe.accent ? <p className="text-base text-danger">{fe.accent}</p> : null}
+          <div className="flex flex-col gap-2">
+            <p className="text-sm text-muted">{t("style.quick")}</p>
+            <div className="flex flex-wrap gap-3">
+              {ACCENTS.map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => setAccent(color)}
+                  aria-label={t(`style.colors.${color.slice(1)}`)}
+                  aria-pressed={accent.toLowerCase() === color}
+                  className="flex size-12 items-center justify-center rounded-full text-xl font-bold text-white aria-pressed:ring-4 aria-pressed:ring-foreground aria-pressed:ring-offset-2"
+                  style={{ backgroundColor: color }}
+                >
+                  {accent.toLowerCase() === color ? "✓" : ""}
+                </button>
+              ))}
             </div>
-          </details>
+          </div>
         </fieldset>
         <fieldset className="flex flex-col gap-3">
           <legend className="text-base font-medium">{t("style.font")}</legend>
