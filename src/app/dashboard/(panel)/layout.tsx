@@ -23,6 +23,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   }
 
   if (context.permissions.has("users.manage")) items.push({ href: "/usuarios", label: t("users") });
+  if (context.permissions.has("site.manage")) items.push({ href: "/sitio", label: t("site") });
   if (context.permissions.has("payment_accounts.manage")) items.push({ href: "/ajustes/cobros", label: t("collections") });
   if (context.permissions.has("organization.manage")) items.push({ href: "/ajustes", label: t("settings") });
 

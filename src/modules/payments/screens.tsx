@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatMoney, minorToInput } from "@/modules/accommodations";
 import { disconnectMercadoPago, startMercadoPagoConnection } from "./connection";
 import { mercadopagoEnv } from "./mercadopago/env";
-import { PaymentLinkForm, RecordPaymentForm, ReverseForm } from "./forms";
+import { ConfirmTransferForm, PaymentLinkForm, PaymentSettingsForm, RecordPaymentForm, ReverseForm } from "./forms";
 import { depositMinor, type PaymentMethod } from "./schemas";
 
 type Row = { id: string; kind: "payment" | "reversal"; amount_minor: number; method: PaymentMethod; reference: string | null; created_at: string; reverses_payment_id: string | null };
@@ -21,6 +21,8 @@ export async function PaymentsSection({
   depositPercent,
   canRecord,
   canRefund,
+  payMethod = null,
+  holdExpiresAt = null,
 }: {
   bookingId: string;
   status: string;
@@ -29,6 +31,8 @@ export async function PaymentsSection({
   depositPercent: number;
   canRecord: boolean;
   canRefund: boolean;
+  payMethod?: string | null;
+  holdExpiresAt?: string | null;
 }) {
   const t = await getTranslations("payments");
   const supabase = await createClient();
@@ -52,6 +56,7 @@ export async function PaymentsSection({
   const reversed = new Set(rows.flatMap((r) => (r.reverses_payment_id ? [r.reverses_payment_id] : [])));
   const stamp = (iso: string) => new Intl.DateTimeFormat("es-AR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
   const cancelled = status === "cancelled";
+  const held = status === "pending_payment";
 
   return (
     <section aria-labelledby="payments-title" className="glass flex flex-col gap-4 rounded-panel p-6">
@@ -61,8 +66,19 @@ export async function PaymentsSection({
         <div className="glass-soft flex flex-col rounded-control px-3 py-2"><dt className="text-[13px] text-muted">{t("balance")}</dt><dd className="font-semibold" data-testid="balance-total">{formatMoney(balance, currency)}</dd></div>
         <div className="glass-soft flex flex-col rounded-control px-3 py-2"><dt className="text-[13px] text-muted">{t("deposit", { percent: depositPercent })}</dt><dd className="font-semibold">{formatMoney(deposit, currency)}</dd></div>
       </dl>
-      {!cancelled ? <p className="text-[14px] text-muted" data-testid="payment-state">{balance === 0 ? t("settled") : paid >= deposit && deposit > 0 ? t("depositCovered") : paid > 0 ? t("partial") : t("unpaid")}</p> : null}
+      {!cancelled && !held ? <p className="text-[14px] text-muted" data-testid="payment-state">{balance === 0 ? t("settled") : paid >= deposit && deposit > 0 ? t("depositCovered") : paid > 0 ? t("partial") : t("unpaid")}</p> : null}
       {cancelled && paid > 0 ? <p className="rounded-control bg-danger-tint p-3 text-[14px] text-danger">{t("cancelledWithPayments")}</p> : null}
+
+      {held ? (
+        <div className="flex flex-col gap-3 rounded-control bg-accent/10 p-4" data-testid="held-booking">
+          <h3 className="font-medium">{t("pending.title")}</h3>
+          <p className="text-[14px]">{payMethod === "transfer" ? t("pending.transferHint") : t("pending.mercadopagoHint")}</p>
+          {holdExpiresAt ? <p className="text-[14px] text-muted">{t("pending.holdUntil", { when: stamp(holdExpiresAt) })}</p> : null}
+          {canRecord && payMethod === "transfer" ? (
+            <ConfirmTransferForm bookingId={bookingId} suggested={minorToInput(Math.max(deposit - paid, 0) || balance)} />
+          ) : null}
+        </div>
+      ) : null}
 
       {rows.length ? (
         <ul className="flex flex-col gap-3">
@@ -98,7 +114,7 @@ export async function PaymentsSection({
         </div>
       ) : null}
 
-      {canRecord && connected === true && !cancelled && balance > 0 ? (
+      {canRecord && connected === true && !cancelled && !held && balance > 0 ? (
         <div className="flex flex-col gap-3 border-t border-white/40 pt-4">
           <h3 className="font-medium">{t("link.title")}</h3>
           <p className="text-[14px] text-muted">{t("link.hint")}</p>
@@ -106,7 +122,7 @@ export async function PaymentsSection({
         </div>
       ) : null}
 
-      {canRecord && !cancelled && balance > 0 ? (
+      {canRecord && !cancelled && !held && balance > 0 ? (
         <div className="flex flex-col gap-3 border-t border-white/40 pt-4">
           <h3 className="font-medium">{t("form.title")}</h3>
           <RecordPaymentForm bookingId={bookingId} suggested={minorToInput(Math.max(deposit - paid, 0) || balance)} />
@@ -123,8 +139,13 @@ export async function CollectionsScreen({ result }: { result?: string }) {
   const context = await getMemberContext();
   if (!context?.permissions.has("payment_accounts.manage")) notFound();
   const t = await getTranslations("payments.collections");
+  const ts = await getTranslations("payments.settings");
   const supabase = await createClient();
   const { data: account } = await supabase.from("payment_accounts").select("provider_user_id, live_mode").maybeSingle();
+  const { data: settings } = await supabase
+    .from("payment_settings")
+    .select("accept_mercadopago, accept_transfer, transfer_alias, whatsapp_phone, charge_mode, transfer_hold_hours")
+    .maybeSingle();
   const shown = RESULTS.find((r) => r === result);
 
   return (
@@ -153,6 +174,23 @@ export async function CollectionsScreen({ result }: { result?: string }) {
             <form action={startMercadoPagoConnection}><Button type="submit">{t("connect")}</Button></form>
           </>
         )}
+      </section>
+
+      <section aria-labelledby="settings-title" className="glass flex flex-col gap-4 rounded-panel p-6">
+        <div className="flex flex-col gap-1">
+          <h2 id="settings-title" className="text-lg font-semibold">{ts("title")}</h2>
+          <p className="text-[14px] text-muted">{ts("intro")}</p>
+        </div>
+        <PaymentSettingsForm
+          initial={{
+            acceptMercadoPago: settings?.accept_mercadopago ?? true,
+            acceptTransfer: settings?.accept_transfer ?? false,
+            alias: settings?.transfer_alias ?? "",
+            whatsapp: settings?.whatsapp_phone ?? "",
+            chargeMode: settings?.charge_mode === "full" ? "full" : "deposit",
+            holdHours: settings?.transfer_hold_hours ?? 24,
+          }}
+        />
       </section>
     </div>
   );

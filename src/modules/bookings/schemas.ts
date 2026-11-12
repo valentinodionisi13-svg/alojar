@@ -1,12 +1,13 @@
 import { z } from "zod";
 
-export const BOOKING_STATUSES = ["confirmed", "checked_in", "checked_out", "cancelled"] as const;
+export const BOOKING_STATUSES = ["pending_payment", "confirmed", "checked_in", "checked_out", "cancelled"] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
 /** Tabs of the bookings list, in the order they are shown. */
-export const VIEWS = ["upcoming", "inHouse", "past", "cancelled"] as const;
+export const VIEWS = ["pending", "upcoming", "inHouse", "past", "cancelled"] as const;
 export type View = (typeof VIEWS)[number];
 export const VIEW_STATUS: Record<View, BookingStatus> = {
+  pending: "pending_payment",
   upcoming: "confirmed",
   inHouse: "checked_in",
   past: "checked_out",

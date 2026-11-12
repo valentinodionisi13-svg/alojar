@@ -80,7 +80,8 @@
     "accommodations": "Alojamientos",
     "calendar": "Calendario",
     "bookings": "Reservas",
-    "collections": "Cobros"
+    "collections": "Cobros",
+    "site": "Sitio web"
   },
   "properties": {
     "title": "Propiedades",
@@ -444,6 +445,7 @@
     "arrivalsToday": "Llegan hoy",
     "departuresToday": "Salen hoy",
     "views": "Filtrar reservas",
+    "views_pending": "Por confirmar",
     "views_upcoming": "Próximas",
     "views_inHouse": "En curso",
     "views_past": "Finalizadas",
@@ -458,6 +460,7 @@
     "guestsCount": "{count, plural, one {1 huésped} other {# huéspedes}}",
     "freeUnits": "{count, plural, one {1 disponible} other {# disponibles}}",
     "status": {
+      "pending_payment": "Esperando pago",
       "confirmed": "Confirmada",
       "checked_in": "Alojado",
       "checked_out": "Salió",
@@ -545,7 +548,8 @@
       "emailInvalid": "Escribí un email válido.",
       "notesLong": "Las notas admiten hasta 1000 caracteres.",
       "reasonLong": "El motivo admite hasta 200 caracteres."
-    }
+    },
+    "empty_pending": "No hay reservas esperando pago."
   },
   "payments": {
     "title": "Pagos",
@@ -594,7 +598,17 @@
       "invalidValue": "Revisá este dato.",
       "no_payment_account": "Todavía no conectaste una cuenta de Mercado Pago.",
       "provider_payment": "Los pagos de Mercado Pago se devuelven desde Mercado Pago: el aviso llega solo.",
-      "linkFailed": "No pudimos generar el link con Mercado Pago. Probá de nuevo en unos minutos."
+      "linkFailed": "No pudimos generar el link con Mercado Pago. Probá de nuevo en unos minutos.",
+      "hold_expired": "El tiempo de espera venció y las fechas ya se liberaron.",
+      "invalid_transition": "Esta reserva ya no está esperando una transferencia.",
+      "transfer_needs_alias_and_whatsapp": "Para aceptar transferencias cargá el alias y el WhatsApp.",
+      "invalid_settings": "Revisá los datos de cobro.",
+      "aliasInvalid": "El alias va de 6 a 20 caracteres: letras, números, punto, guion o guion bajo.",
+      "aliasRequired": "Cargá el alias para aceptar transferencias.",
+      "whatsappInvalid": "Escribí el número con código de país, solo números (de 8 a 15 dígitos).",
+      "whatsappRequired": "Cargá el WhatsApp para aceptar transferencias.",
+      "chargeModeInvalid": "Elegí qué se cobra al reservar.",
+      "holdHoursInvalid": "Escribí un número de horas entre 1 y 168."
     },
     "link": {
       "title": "Cobrar con Mercado Pago",
@@ -624,6 +638,132 @@
         "account_in_use": "Esa cuenta de Mercado Pago ya está conectada a otra organización.",
         "not_configured": "Mercado Pago todavía no está configurado en este entorno."
       }
+    },
+    "pending": {
+      "title": "Esperando el pago",
+      "transferHint": "El huésped eligió pagar por transferencia. Cuando te llegue el comprobante por WhatsApp, confirmá el monto que recibiste.",
+      "mercadopagoHint": "El huésped está pagando con Mercado Pago. La reserva se confirma sola cuando el pago se acredita.",
+      "holdUntil": "Las fechas quedan reservadas hasta {when}.",
+      "amount": "Monto recibido",
+      "amountHint": "Lo que dice el comprobante. Si pagó menos que la seña, anotá lo que llegó.",
+      "reference": "Referencia (opcional)",
+      "referenceHint": "Por ejemplo: número de operación del comprobante.",
+      "confirm": "Confirmar reserva",
+      "confirmed": "Reserva confirmada."
+    },
+    "settings": {
+      "title": "Cómo cobran tus huéspedes",
+      "intro": "Elegí cómo pagan la reserva en el sitio web de tus propiedades. Podés ofrecer uno o los dos.",
+      "ways": "Formas de pago",
+      "mercadopago": "Mercado Pago (se confirma sola)",
+      "transfer": "Transferencia con comprobante por WhatsApp",
+      "alias": "Alias para transferir",
+      "aliasHint": "De 6 a 20 caracteres. Se muestra al huésped cuando reserva.",
+      "whatsapp": "WhatsApp para recibir comprobantes",
+      "whatsappHint": "Con código de país y sin espacios. Por ejemplo: 5491155550000.",
+      "charge": "Qué se cobra al reservar",
+      "chargeModes": {
+        "deposit": "La seña de cada propiedad",
+        "full": "El total de la estadía"
+      },
+      "holdHours": "Horas para enviar el comprobante",
+      "holdHint": "Si no confirmás la transferencia en ese tiempo, las fechas se liberan solas. Con Mercado Pago son siempre 30 minutos.",
+      "submit": "Guardar",
+      "saved": "Cambios guardados."
+    }
+  },
+  "sites": {
+    "title": "Sitio web",
+    "intro": "Elegí cómo se ve la página donde tus huéspedes reservan. Cada propiedad tiene su propio sitio.",
+    "propertyPicker": "Elegir propiedad",
+    "noProperties": "Primero cargá una propiedad.",
+    "noPublicPageYet": "La página pública todavía no está lista para visitar: estamos terminando de armarla. Podés ir dejando todo configurado desde acá.",
+    "saved": "Cambios guardados.",
+    "submit": "Guardar cambios",
+    "address": {
+      "title": "Dirección y publicación",
+      "label": "Dirección del sitio",
+      "hint": "Solo minúsculas, números y guiones (de 3 a 50 caracteres).",
+      "published": "Publicar el sitio",
+      "publishedHint": "Cuando esté desmarcado, nadie puede ver ni reservar en el sitio."
+    },
+    "template": {
+      "title": "Plantilla",
+      "names": {
+        "cabanas": "Cabañas",
+        "costa": "Costa",
+        "urbano": "Urbano",
+        "hostel": "Hostel",
+        "departamentos": "Departamentos",
+        "boutique": "Hotel boutique"
+      },
+      "hints": {
+        "cabanas": "Verde pino y ocre, para cabañas y complejos de naturaleza.",
+        "costa": "Azul y blanco, filas de alojamientos con foto grande.",
+        "urbano": "Blanco y violeta, tabla clara para hoteles de ciudad.",
+        "hostel": "Colores fuertes y camas por separado, para hostels.",
+        "departamentos": "Tarjetas suaves con comodidades, para departamentos.",
+        "boutique": "Bordó y arena, habitaciones con foto grande."
+      }
+    },
+    "style": {
+      "title": "Estilo",
+      "accent": "Color principal",
+      "accentCustom": "Otro color (opcional)",
+      "accentHint": "Código de color con #, por ejemplo #2f6f62. Si lo completás, se usa en lugar de los círculos.",
+      "font": "Tipografía",
+      "fonts": {
+        "classic": "Clásica: títulos con serif",
+        "modern": "Moderna: todo sin serif",
+        "strong": "Marcada: títulos condensados"
+      }
+    },
+    "texts": {
+      "title": "Textos",
+      "heroTitle": "Título de la portada",
+      "heroTitleHint": "Si lo dejás vacío se usa el nombre de la propiedad.",
+      "heroSubtitle": "Bajada de la portada",
+      "about": "Sobre el lugar"
+    },
+    "contact": {
+      "title": "Contacto",
+      "whatsapp": "WhatsApp",
+      "whatsappHint": "Con código de país, solo números.",
+      "email": "Email",
+      "address": "Dirección del lugar",
+      "instagram": "Instagram"
+    },
+    "sections": {
+      "title": "Secciones",
+      "hint": "Marcá las que querés mostrar y cambiá el orden con las flechas.",
+      "up": "Subir {name}",
+      "down": "Bajar {name}",
+      "names": {
+        "hero": "Portada con buscador",
+        "accommodations": "Alojamientos",
+        "gallery": "Galería de fotos",
+        "amenities": "Servicios y comodidades",
+        "location": "Cómo llegar y mapa",
+        "faq": "Preguntas frecuentes"
+      }
+    },
+    "errors": {
+      "invalidValue": "Revisá este dato.",
+      "subdomainInvalid": "Usá minúsculas, números y guiones, de 3 a 50 caracteres.",
+      "subdomainReserved": "Esa dirección está reservada. Elegí otra.",
+      "subdomainTaken": "Esa dirección ya está en uso. Elegí otra.",
+      "templateInvalid": "Elegí una plantilla de la lista.",
+      "heroTitleLong": "El título admite hasta 80 caracteres.",
+      "heroSubtitleLong": "La bajada admite hasta 200 caracteres.",
+      "aboutLong": "El texto admite hasta 1000 caracteres.",
+      "accentInvalid": "Escribí un color con # y 6 caracteres, por ejemplo #2f6f62.",
+      "fontInvalid": "Elegí una tipografía de la lista.",
+      "sectionsInvalid": "Revisá las secciones.",
+      "whatsappInvalid": "Escribí el número con código de país, solo números (de 8 a 15 dígitos).",
+      "emailInvalid": "Escribí un email válido.",
+      "addressLong": "La dirección admite hasta 200 caracteres.",
+      "instagramLong": "El usuario de Instagram admite hasta 60 caracteres.",
+      "organization_suspended": "La organización está suspendida y no admite cambios."
     }
   }
 }

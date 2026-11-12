@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { depositMinor, recordPaymentSchema, reversePaymentSchema } from "./schemas";
+import { confirmTransferSchema, depositMinor, paymentSettingsSchema, recordPaymentSchema, reversePaymentSchema } from "./schemas";
 
 const id = "11111111-1111-4111-8111-111111111111";
 
@@ -31,5 +31,35 @@ describe("reversePaymentSchema", () => {
     expect(reversePaymentSchema.safeParse({ id }).success).toBe(true);
     expect(reversePaymentSchema.safeParse({ id: "x" }).success).toBe(false);
     expect(reversePaymentSchema.safeParse({ id, reference: "x".repeat(201) }).success).toBe(false);
+  });
+});
+
+describe("confirmTransferSchema", () => {
+  it("needs a booking and an amount", () => {
+    expect(confirmTransferSchema.safeParse({ bookingId: id, amount: "16.200" }).success).toBe(true);
+    expect(confirmTransferSchema.safeParse({ bookingId: id, amount: "" }).success).toBe(false);
+    expect(confirmTransferSchema.safeParse({ bookingId: "x", amount: "1" }).success).toBe(false);
+  });
+});
+
+describe("paymentSettingsSchema", () => {
+  const base = { acceptMercadoPago: true, acceptTransfer: false, alias: "", whatsapp: "", chargeMode: "deposit", holdHours: 24 };
+  it("accepts Mercado Pago alone", () => {
+    expect(paymentSettingsSchema.safeParse(base).success).toBe(true);
+  });
+  it("needs an alias and a WhatsApp number to accept transfers", () => {
+    expect(paymentSettingsSchema.safeParse({ ...base, acceptTransfer: true }).success).toBe(false);
+    expect(paymentSettingsSchema.safeParse({ ...base, acceptTransfer: true, alias: "arroyo.cabanas", whatsapp: "+54 9 11 5555-0000" }).success).toBe(true);
+  });
+  it("keeps only the digits of the WhatsApp number", () => {
+    const r = paymentSettingsSchema.safeParse({ ...base, acceptTransfer: true, alias: "arroyo.cabanas", whatsapp: "+54 9 11 5555-0000" });
+    expect(r.success && r.data.whatsapp).toBe("5491155550000");
+  });
+  it("refuses a malformed alias, an unknown charge mode and a wrong hold time", () => {
+    expect(paymentSettingsSchema.safeParse({ ...base, alias: "mi alias!" }).success).toBe(false);
+    expect(paymentSettingsSchema.safeParse({ ...base, alias: "corto" }).success).toBe(false);
+    expect(paymentSettingsSchema.safeParse({ ...base, chargeMode: "half" }).success).toBe(false);
+    expect(paymentSettingsSchema.safeParse({ ...base, holdHours: 0 }).success).toBe(false);
+    expect(paymentSettingsSchema.safeParse({ ...base, holdHours: 169 }).success).toBe(false);
   });
 });

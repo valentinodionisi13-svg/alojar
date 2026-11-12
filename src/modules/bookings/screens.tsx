@@ -14,6 +14,7 @@ import { VIEWS, VIEW_STATUS, isoDate, stayQuerySchema, type BookingStatus, type 
 type Property = { id: string; name: string; currency: string; timezone: string };
 
 const STATUS_TONE: Record<BookingStatus, string> = {
+  pending_payment: "bg-accent/15 text-accent",
   confirmed: "bg-accent/10 text-accent",
   checked_in: "bg-success-tint text-success",
   checked_out: "bg-white/60 text-muted",
@@ -98,10 +99,11 @@ export async function BookingsScreen({ searchParams }: { searchParams: Promise<{
   const select = "id, code, status, check_in, check_out, guests_count, total_minor, currency, unit_types(name), units(name), guests(full_name)";
   const status = VIEW_STATUS[view];
   const base = supabase.from("bookings").select(select).eq("property_id", property.id).eq("status", status);
-  const [{ data }, { data: arrivals }, { data: departures }] = await Promise.all([
-    (status === "confirmed" ? base.order("check_in") : status === "checked_in" ? base.order("check_out") : base.order("check_in", { ascending: false })).limit(100),
+  const [{ data }, { data: arrivals }, { data: departures }, { data: pendingCount }] = await Promise.all([
+    (status === "confirmed" || status === "pending_payment" ? base.order("check_in") : status === "checked_in" ? base.order("check_out") : base.order("check_in", { ascending: false })).limit(100),
     supabase.from("bookings").select("id", { count: "exact", head: true }).eq("property_id", property.id).eq("status", "confirmed").eq("check_in", today).then((r) => ({ data: r.count ?? 0 })),
     supabase.from("bookings").select("id", { count: "exact", head: true }).eq("property_id", property.id).eq("status", "checked_in").eq("check_out", today).then((r) => ({ data: r.count ?? 0 })),
+    supabase.from("bookings").select("id", { count: "exact", head: true }).eq("property_id", property.id).eq("status", "pending_payment").then((r) => ({ data: r.count ?? 0 })),
   ]);
   const rows = (data ?? []) as unknown as Row[];
   const tabHref = (v: View) => `/reservas?propiedad=${property.id}&vista=${v}`;
@@ -125,7 +127,7 @@ export async function BookingsScreen({ searchParams }: { searchParams: Promise<{
       <nav aria-label={t("views")} className="flex flex-wrap gap-2">
         {VIEWS.map((v) => (
           <Link key={v} href={tabHref(v)} aria-current={v === view ? "true" : undefined} className={`flex min-h-11 items-center rounded-full px-4 text-[14px] ${v === view ? "cta text-accent-contrast" : "glass-soft hover:bg-white/70"}`}>
-            {t(`views_${v}`)}
+            {t(`views_${v}`)}{v === "pending" && (pendingCount as unknown as number) > 0 ? ` (${pendingCount as unknown as number})` : ""}
           </Link>
         ))}
       </nav>
@@ -279,6 +281,7 @@ export async function NewBookingScreen({ searchParams }: { searchParams: Search 
 type Detail = Row & {
   property_id: string; price_adjusted: boolean; notes: string | null; cancel_reason: string | null; cancelled_at: string | null;
   checked_in_at: string | null; checked_out_at: string | null; created_at: string;
+  hold_expires_at: string | null; pay_method: string | null;
   guests: { full_name: string; phone: string; email: string | null } | null;
 };
 
@@ -291,7 +294,7 @@ export async function BookingScreen({ params }: { params: Promise<{ id: string }
   const [{ data }, { data: nightRows }] = await Promise.all([
     supabase
       .from("bookings")
-      .select("id, code, status, check_in, check_out, guests_count, total_minor, currency, price_adjusted, notes, cancel_reason, cancelled_at, checked_in_at, checked_out_at, created_at, property_id, unit_types(name), units(name), guests(full_name, phone, email)")
+      .select("id, code, status, check_in, check_out, guests_count, total_minor, currency, price_adjusted, notes, cancel_reason, cancelled_at, checked_in_at, checked_out_at, created_at, property_id, hold_expires_at, pay_method, unit_types(name), units(name), guests(full_name, phone, email)")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("booking_nights").select("night, price_minor").eq("booking_id", id).order("night"),
@@ -359,6 +362,8 @@ export async function BookingScreen({ params }: { params: Promise<{ id: string }
         depositPercent={depositPercent}
         canRecord={context.permissions.has("payments.record")}
         canRefund={context.permissions.has("payments.refund")}
+        payMethod={b.pay_method}
+        holdExpiresAt={b.hold_expires_at}
       />
 
       {b.status === "cancelled" ? (
@@ -371,7 +376,7 @@ export async function BookingScreen({ params }: { params: Promise<{ id: string }
 
       {canCheck && b.status === "confirmed" ? <section className="glass flex flex-col gap-3 rounded-panel p-6"><h2 className="text-lg font-semibold">{t("detail.arrival")}</h2><p className="text-[14px] text-muted">{t("detail.checkInHint")}</p><CheckInButton id={b.id} /></section> : null}
       {canCheck && b.status === "checked_in" ? <section className="glass flex flex-col gap-3 rounded-panel p-6"><h2 className="text-lg font-semibold">{t("detail.departure")}</h2><p className="text-[14px] text-muted">{t("detail.checkOutHint")}</p><CheckOutButton id={b.id} /></section> : null}
-      {canCancel && b.status === "confirmed" ? (
+      {canCancel && (b.status === "confirmed" || b.status === "pending_payment") ? (
         <section className="glass flex flex-col gap-3 rounded-panel p-6">
           <h2 className="text-lg font-semibold">{t("cancel.title")}</h2>
           <p className="text-[14px] text-muted">{t("cancel.hint")}</p>
