@@ -64,6 +64,18 @@ deposit as a percentage set per property. Decisions in ADR 0017.
 | Mercado Pago: connect account, payment link, signed webhooks | Built and tested with simulated responses (ADR 0018); migration 10 applied to alojar-dev 2026-11-12. Real end-to-end test pending: needs an https domain; signature and OAuth response details unverified |
 | Applied to `alojar-dev` | Done; advisor shows only the 2 intentional new notices (`record_payment`, `reverse_payment`) |
 
+## Phase 5 — Public sites (approved 2026-11-12, design first)
+
+Scope chosen by the product owner: direct booking with an online deposit (Mercado Pago), one site per property,
+platform subdomain first, closed templates. Decisions and open questions in ADR 0019 (proposed). No code until the
+template designs are chosen in the design canvas and the ADR is approved.
+
+| Item | Status |
+| --- | --- |
+| Template designs (2 or 3 proposals) in the design canvas | In progress |
+| ADR 0019 approved | Waiting for the product owner |
+| Everything else | Not started |
+
 ## Requirements noted for later phases
 
 - **Booking confirmation email** (product owner, 2026-11-11): when a guest completes a booking they receive an
