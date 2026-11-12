@@ -78,7 +78,9 @@ payment by Mercado Pago or by transfer (alias + WhatsApp) chosen per organizatio
 | Panel: site editor (template, address, style, texts, contact, sections, publish), payment settings (ways to pay, alias, WhatsApp, deposit or full, hold hours), pending bookings tab and transfer confirmation | Built, unit tests; no logo upload yet (needs file storage, Phase 2 photos) |
 | Public site page for a subdomain: 6 templates, color and typography, availability search with price per stay, sections, contact, FAQ from the payment settings | Built; placeholder drawings instead of photos until photo upload exists; custom domains not served yet |
 | Guest booking page (`/reservar`): summary, details, Mercado Pago or transfer, alias and WhatsApp message with the receipt | Built |
-| Confirmation email (Resend), automatic expiry job, booking lookup by code, per-IP rate limit at the edge | Not started |
+| Booking-received email to the guest (Resend REST, no key = no email; sent when the booking is created, with code, dates, amount due and deadline) | Built; the "paid" email after the webhook is not done yet |
+| Expiry job: `/api/cron/expire-holds` (Vercel Cron daily, `CRON_SECRET`) calling `expire_held_bookings`; expired holds are also released lazily on every availability check | Built |
+| Booking lookup by code, per-IP rate limit at the edge | Not started |
 
 ## Requirements noted for later phases
 

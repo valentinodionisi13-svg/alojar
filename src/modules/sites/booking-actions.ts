@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
+import { escapeHtml, sendEmail } from "@/lib/email";
 import { logger } from "@/lib/logger";
 import { createPublicClient } from "@/lib/supabase/public";
 import { formatDay, formatMoney } from "@/modules/accommodations";
@@ -116,6 +117,20 @@ export async function createGuestBooking(_prev: BookingState, formData: FormData
     const checkout = await startMercadoPagoCheckout({ bookingId: created.booking_id, title: tr("orderTitle", { property: created.property_name }) });
     if (!checkout.ok) return { error: t("checkout_failed") };
     result.checkoutUrl = checkout.url;
+  }
+  if (d.email) {
+    const lines = [
+      tr("email.hello", { name: d.name }),
+      tr("email.code", { code: created.code }),
+      tr("email.stay", { unit: created.unit_type_name, checkIn: formatDay(created.check_in, { day: "numeric", month: "long" }), checkOut: formatDay(created.check_out, { day: "numeric", month: "long" }), guests: created.guests }),
+      tr("email.due", { due: money(created.due_now_minor), total: money(created.total_minor) }),
+      tr("email.deadline", { deadline: result.deadline }),
+      created.method === "transfer" && created.transfer ? tr("email.transfer", { alias: created.transfer.alias }) : tr("email.mercadopago"),
+    ];
+    await sendEmail(
+      { to: d.email, subject: tr("email.subject", { code: created.code, property: created.property_name }), text: lines.join("\n\n"), html: lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("") },
+      created.property_name,
+    );
   }
   return { result };
 }

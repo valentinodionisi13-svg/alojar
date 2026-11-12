@@ -848,7 +848,16 @@
       "name": "Nombre y apellido",
       "phone": "Teléfono o WhatsApp",
       "phoneHint": "Con código de área, por ejemplo 11 5555 1234.",
-      "email": "Email (opcional)",
+      "email": {
+        "subject": "Tu reserva {code} en {property}",
+        "hello": "Hola {name}, recibimos tu reserva.",
+        "code": "Código de reserva: {code}",
+        "stay": "{unit}, del {checkIn} al {checkOut}, para {guests, plural, one {# persona} other {# personas}}.",
+        "due": "A pagar ahora: {due} (total de la estadía: {total}).",
+        "deadline": "Tus fechas están guardadas hasta el {deadline}. Si no se paga a tiempo, se liberan.",
+        "transfer": "Transferí a este alias: {alias}. Después enviá el comprobante por WhatsApp desde la página de tu reserva.",
+        "mercadopago": "Si todavía no pagaste con Mercado Pago, volvé al sitio y hacé la reserva de nuevo antes de que se venza el plazo."
+      },
       "method": "¿Cómo querés pagar?",
       "methods": {
         "mercadopago": "Mercado Pago",
