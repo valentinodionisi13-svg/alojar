@@ -21,10 +21,13 @@ Each control names the test that proves it. A control without a test is not done
 | Logs carry no personal or financial data | `src/lib/logger.ts` | `src/lib/logger.test.ts` |
 | Service-role client restricted | ESLint `no-restricted-imports` | `npm run lint` |
 | Brand not hardcoded | `src/config/brand.ts` | `src/config/brand.test.ts` |
+| Guest functions return only public data; held bookings limited per phone and per organization | `site_*` functions | `phase5_public_sites.sql` |
+| Public checkout: amount from the booking, token never leaves the server, service role in one file | `checkout-server.ts`, `checkout_*` functions | `phase5_checkout.sql`, `checkout.test.ts` |
 | Permission catalog in sync with database | `src/modules/access` | `permissions.test.ts` |
 
 ## Pending before real customers
 
+- Rate limit per IP on the public booking and checkout (Vercel firewall rule), on top of the database limits.
 - MFA on Supabase, Vercel, GitHub, domain registrar accounts.
 - Break-glass procedure for the platform owner (lost MFA, compromised account).
 - External security review. Terms of service and privacy policy reviewed by a lawyer.

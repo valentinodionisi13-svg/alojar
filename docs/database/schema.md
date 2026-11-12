@@ -60,7 +60,9 @@ Each re-checks authorization itself.
 - Guest functions callable without an account (`anon`), scoped by subdomain, returning only what the page shows:
   `site_content`, `site_quote`, `site_create_booking`. Limits: 2 open holds per phone, 200 per organization.
 - Panel functions: `save_payment_settings`, `confirm_transfer_payment`; `cancel_booking` also cancels held bookings.
-- Pending (needs approval): creating the Mercado Pago order for a held booking without a signed-in user.
+- Migration 12 (ADR 0020): service-role-only functions for the public Mercado Pago checkout (`checkout_prepare`,
+  `checkout_attach`, `checkout_discard`, `checkout_release`, `checkout_rotate_tokens`); `record_provider_payment` also
+  confirms a booking that is still held; the reserved-subdomain list in the database matches `src/config/brand.ts`.
 
 ## Integrity triggers
 

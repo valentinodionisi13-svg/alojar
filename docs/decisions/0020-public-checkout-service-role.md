@@ -10,7 +10,8 @@ only in platform, webhooks and jobs.
 
 ## Decision
 
-- A fourth allowed use: **public checkout**, limited to one file, `src/modules/sites/checkout-server.ts`.
+- A fourth allowed use: **public checkout**, limited to one file, `src/modules/sites/checkout-server.ts`
+  (its steps live in `checkout.ts`, which imports no client with secrets so it can be tested).
   ESLint allows the `lib/supabase/admin.ts` import there and nowhere else new.
 - That file does exactly this and nothing else: given a booking id returned by `site_create_booking`, call a
   service-role-only function that returns the encrypted token and the amount for a booking that is
@@ -24,3 +25,12 @@ only in platform, webhooks and jobs.
 
 - One new service-role-only SQL function (next migration) and one new file under the lint exception.
 - Confirmation still happens only in the signed, idempotent webhook (ADR 0018).
+
+## Built (2026-11-12)
+
+- Migration 12: `checkout_prepare`, `checkout_attach`, `checkout_discard`, `checkout_release`, `checkout_rotate_tokens`, all service-role only.
+- `record_provider_payment` now also confirms a booking that is still held. A payment that arrives after the hold was
+  released stays recorded and the booking stays cancelled: the owner refunds it in Mercado Pago.
+- The order lives 30 minutes, like the hold.
+- Pending, outside the code: the per-IP rate limit at the edge is a Vercel firewall rule that the owner creates once the
+  production project exists (see `docs/security/checklist.md`).

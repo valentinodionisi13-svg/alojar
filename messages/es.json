@@ -831,6 +831,74 @@
     "errors": {
       "invalid_dates": "La salida tiene que ser posterior a la llegada.",
       "check_in_in_past": "La llegada no puede ser anterior a hoy."
+    },
+    "booking": {
+      "title": "Tu reserva",
+      "back": "← Cambiar fechas o alojamiento",
+      "incomplete": "Elegí primero un alojamiento y tus fechas.",
+      "notBookable": "Ese alojamiento ya no está disponible para esas fechas. Volvé y probá con otras.",
+      "noMethods": "Este sitio todavía no tiene un medio de pago configurado. Escribinos por WhatsApp para reservar.",
+      "summary": {
+        "unit": "Alojamiento",
+        "dates": "Fechas",
+        "guests": "Personas",
+        "total": "Total"
+      },
+      "nights": "{n, plural, one {# noche} other {# noches}}",
+      "name": "Nombre y apellido",
+      "phone": "Teléfono o WhatsApp",
+      "phoneHint": "Con código de área, por ejemplo 11 5555 1234.",
+      "email": "Email (opcional)",
+      "method": "¿Cómo querés pagar?",
+      "methods": {
+        "mercadopago": "Mercado Pago",
+        "transfer": "Transferencia bancaria"
+      },
+      "methodsHint": {
+        "mercadopago": "Pagás ahora con tarjeta o dinero en cuenta. Tus fechas quedan guardadas 30 minutos.",
+        "transfer": "Te damos el alias y nos mandás el comprobante por WhatsApp."
+      },
+      "payNow": "Para confirmar pagás ahora: {amount}",
+      "submit": "Continuar",
+      "sending": "Reservando…",
+      "doneTitle": "¡Guardamos tus fechas!",
+      "code": "Código de reserva: {code}",
+      "transferIntro": "Para confirmar la reserva, transferí {amount} a este alias y mandanos el comprobante por WhatsApp.",
+      "alias": "Alias",
+      "copy": "Copiar alias",
+      "copied": "¡Copiado!",
+      "deadline": "Tenés tiempo hasta el {when}. Si no recibimos el pago, las fechas se liberan.",
+      "sendReceipt": "Enviar comprobante por WhatsApp",
+      "saveCode": "Guardá este código: es el de tu reserva.",
+      "whatsappMessage": "Hola, soy {name}. Hice la reserva {code} en {property} ({unit}), del {checkIn} al {checkOut}, para {guests, plural, one {# persona} other {# personas}}. Te envío el comprobante de la transferencia de {due}.",
+      "errors": {
+        "invalidDates": "Revisá las fechas.",
+        "guestsInvalid": "Revisá la cantidad de personas.",
+        "nameRequired": "Escribí tu nombre y apellido.",
+        "nameLong": "El nombre es demasiado largo.",
+        "phoneInvalid": "Escribí un teléfono válido, con código de área y solo números.",
+        "emailInvalid": "Escribí un email válido o dejalo vacío.",
+        "methodRequired": "Elegí cómo querés pagar.",
+        "generic": "No pudimos reservar. Probá de nuevo en un momento.",
+        "site_not_found": "Este sitio no está disponible.",
+        "invalid_method": "Elegí cómo querés pagar.",
+        "method_not_accepted": "Ese medio de pago no está disponible. Elegí otro.",
+        "check_in_in_past": "La llegada no puede ser anterior a hoy.",
+        "invalid_dates": "Revisá las fechas.",
+        "too_many_guests": "Ese alojamiento no admite tantas personas.",
+        "invalid_guest": "Revisá tus datos.",
+        "too_many_holds": "Ya tenés reservas esperando el pago. Pagalas o esperá a que se liberen.",
+        "site_busy": "Hay muchas reservas pendientes ahora. Probá en unos minutos o escribinos por WhatsApp.",
+        "no_deposit_configured": "Este alojamiento todavía no tiene la seña configurada. Escribinos por WhatsApp para reservar.",
+        "no_availability": "Ya no hay lugar en esas fechas. Probá con otras.",
+        "unit_not_available": "Ese alojamiento no está disponible.",
+        "no_rate": "Todavía no hay precio cargado para esas fechas. Escribinos por WhatsApp.",
+        "min_nights": "La estadía mínima es de {n} noches.",
+        "checkout_failed": "No pudimos abrir Mercado Pago. No se cobró nada y tus fechas quedaron libres: probá de nuevo en un momento."
+      },
+      "orderTitle": "Reserva en {property}",
+      "goToPay": "Ir a pagar con Mercado Pago",
+      "redirecting": "Te llevamos a Mercado Pago para pagar {amount}. Si no pasa nada, tocá el botón."
     }
   }
 }

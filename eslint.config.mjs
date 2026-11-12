@@ -16,6 +16,8 @@ const serviceRoleImporters = [
   "src/modules/platform/**",
   "src/app/api/webhooks/**",
   "src/app/api/cron/**",
+  // ADR 0020: the public Mercado Pago checkout, one file.
+  "src/modules/sites/checkout-server.ts",
 ];
 
 const eslintConfig = defineConfig([

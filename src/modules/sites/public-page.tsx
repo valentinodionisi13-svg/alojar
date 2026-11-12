@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { brand } from "@/config/brand";
@@ -299,26 +300,67 @@ function Faq({ site, t }: { site: SiteData; t: T }) {
   );
 }
 
-/** The public page of one property: a template look, the sections the owner chose, and an availability search. */
-export async function PublicSite({ site, quotes, search }: { site: SiteData; quotes: Record<string, StayQuote>; search: PublicSearch }) {
-  const t = await getTranslations("publicSite");
-  const tAmenities = await getTranslations("accommodations.amenities");
-  const label: Label = (key) => (tAmenities.has(key as never) ? tAmenities(key as never) : key);
+export function themeVars(site: SiteData): CSSProperties {
   const theme = THEMES[site.template];
   const font = FONTS[site.content.fontPair];
   const main = site.content.accent;
-  const vars = {
+  return {
     "--bg": theme.bg, "--surface": theme.surface, "--ink": theme.ink, "--muted": theme.muted,
     "--main": main, "--on-main": readableOn(main), "--second": theme.second,
     "--radius": theme.radius, "--line": theme.line,
     "--heading": font.heading, "--heading-weight": font.headingWeight, "--heading-transform": font.headingTransform, "--tracking": font.tracking,
   } as CSSProperties;
+}
+
+/** Look shared by every public page of a site: theme, header with navigation and contact footer. */
+export async function SiteShell({ site, skipTo = "#alojamientos", children }: { site: SiteData; skipTo?: string; children: ReactNode }) {
+  const t = await getTranslations("publicSite");
+  const { contact } = site.content;
+  const whatsappHref = contact.whatsapp ? `https://wa.me/${contact.whatsapp}` : "";
+  const hasContact = Boolean(contact.whatsapp || contact.email || contact.address || contact.instagram);
+  return (
+    <div style={themeVars(site)} className="min-h-screen bg-(--bg) text-lg text-(--ink)">
+      <title>{site.property.name}</title>
+      <a href={skipTo} className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3 focus:text-black">{t("skip")}</a>
+      <header className="bg-(--surface) [border-bottom:var(--line)]">
+        <nav aria-label={t("menu")} className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-3">
+          <Link href="/" className="font-(--heading) text-xl [font-weight:var(--heading-weight)] [text-transform:var(--heading-transform)]">{site.property.name}</Link>
+          <span className="flex gap-5 text-base font-medium">
+            <Link href="/#alojamientos" className="flex min-h-11 items-center underline-offset-4 hover:underline">{t("units")}</Link>
+            {hasContact ? <a href="#contacto" className="flex min-h-11 items-center underline-offset-4 hover:underline">{t("contact")}</a> : null}
+          </span>
+        </nav>
+      </header>
+      <main>{children}</main>
+      <footer id="contacto" className="mt-8 bg-(--surface) [border-top:var(--line)]">
+        <div className="mx-auto flex max-w-5xl flex-col gap-6 px-5 py-10">
+          {hasContact ? (
+            <div className="flex flex-col gap-3">
+              <h2 className="font-(--heading) text-2xl [font-weight:var(--heading-weight)] [text-transform:var(--heading-transform)]">{t("contact")}</h2>
+              <div className="flex flex-wrap gap-3">
+                {whatsappHref ? <Button href={whatsappHref}>{t("whatsapp")}</Button> : null}
+                {contact.email ? <a href={`mailto:${contact.email}`} className="flex min-h-12 items-center text-lg underline">{contact.email}</a> : null}
+                {contact.instagram ? <span className="flex min-h-12 items-center text-lg">Instagram: {contact.instagram}</span> : null}
+              </div>
+              {contact.address ? <p className="text-lg">{contact.address}</p> : null}
+            </div>
+          ) : null}
+          <p className="text-base text-(--muted)">{t("madeWith", { brand: brand.name })}</p>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+/** The public page of one property: a template look, the sections the owner chose, and an availability search. */
+export async function PublicSite({ site, quotes, search }: { site: SiteData; quotes: Record<string, StayQuote>; search: PublicSearch }) {
+  const t = await getTranslations("publicSite");
+  const tAmenities = await getTranslations("accommodations.amenities");
+  const label: Label = (key) => (tAmenities.has(key as never) ? tAmenities(key as never) : key);
 
   const views = site.unit_types.map((unit) => describeUnit(unit, site, quotes[unit.id], search, t, label));
   const { contact, about } = site.content;
   const amenities = [...new Set(site.unit_types.flatMap((u) => u.amenities))];
-  const whatsappHref = contact.whatsapp ? `https://wa.me/${contact.whatsapp}` : "";
-  const hasContact = Boolean(contact.whatsapp || contact.email || contact.address || contact.instagram);
 
   const sections: Record<SectionKey, ReactNode> = {
     hero: (
@@ -348,36 +390,5 @@ export async function PublicSite({ site, quotes, search }: { site: SiteData; quo
     faq: <Faq key="faq" site={site} t={t} />,
   };
 
-  return (
-    <div style={vars} className="min-h-screen bg-(--bg) text-lg text-(--ink)">
-      <title>{site.property.name}</title>
-      <a href="#alojamientos" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3 focus:text-black">{t("skip")}</a>
-      <header className="bg-(--surface) [border-bottom:var(--line)]">
-        <nav aria-label={t("menu")} className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-3">
-          <span className="font-(--heading) text-xl [font-weight:var(--heading-weight)] [text-transform:var(--heading-transform)]">{site.property.name}</span>
-          <span className="flex gap-5 text-base font-medium">
-            <a href="#alojamientos" className="flex min-h-11 items-center underline-offset-4 hover:underline">{t("units")}</a>
-            {hasContact ? <a href="#contacto" className="flex min-h-11 items-center underline-offset-4 hover:underline">{t("contact")}</a> : null}
-          </span>
-        </nav>
-      </header>
-      <main>{site.content.sections.filter((s) => s.visible).map((s) => sections[s.key])}</main>
-      <footer id="contacto" className="mt-8 bg-(--surface) [border-top:var(--line)]">
-        <div className="mx-auto flex max-w-5xl flex-col gap-6 px-5 py-10">
-          {hasContact ? (
-            <div className="flex flex-col gap-3">
-              <h2 className="font-(--heading) text-2xl [font-weight:var(--heading-weight)] [text-transform:var(--heading-transform)]">{t("contact")}</h2>
-              <div className="flex flex-wrap gap-3">
-                {whatsappHref ? <Button href={whatsappHref}>{t("whatsapp")}</Button> : null}
-                {contact.email ? <a href={`mailto:${contact.email}`} className="flex min-h-12 items-center text-lg underline">{contact.email}</a> : null}
-                {contact.instagram ? <span className="flex min-h-12 items-center text-lg">Instagram: {contact.instagram}</span> : null}
-              </div>
-              {contact.address ? <p className="text-lg">{contact.address}</p> : null}
-            </div>
-          ) : null}
-          <p className="text-base text-(--muted)">{t("madeWith", { brand: brand.name })}</p>
-        </div>
-      </footer>
-    </div>
-  );
+  return <SiteShell site={site}>{site.content.sections.filter((s) => s.visible).map((s) => sections[s.key])}</SiteShell>;
 }

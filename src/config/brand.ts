@@ -18,7 +18,7 @@ export const brand = {
   /** Subdomains no property website may claim. */
   reservedSubdomains: [
     "app", "admin", "www", "api", "mail", "smtp", "ftp", "status", "docs",
-    "help", "support", "blog", "static", "assets", "cdn", "auth", "login",
+    "help", "support", "blog", "static", "assets", "cdn", "auth", "login", "staging", "dev", "platform",
   ],
   email: {
     from: process.env.EMAIL_FROM ?? `no-reply@${rootDomain}`,

@@ -1,16 +1,8 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
-import { brand } from "@/config/brand";
 import { todayIn } from "@/modules/accommodations";
-import { PublicSite, loadSite, quoteSiteStay, type StayQuote } from "@/modules/sites";
-
-// A customer domain must be verified and attached before it serves anything: today only platform subdomains do.
-function subdomainOf(domain: string): string | null {
-  const suffix = `.${brand.rootDomain}`;
-  const host = decodeURIComponent(domain).toLowerCase();
-  return host.endsWith(suffix) ? host.slice(0, -suffix.length) : null;
-}
+import { PublicSite, loadSite, quoteSiteStay, subdomainFromHost, type StayQuote } from "@/modules/sites";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const validDate = (value: string | undefined): value is string =>
@@ -19,7 +11,7 @@ const validDate = (value: string | undefined): value is string =>
 export default async function SiteHome({ params, searchParams }: PageProps<"/sites/[domain]">) {
   await connection();
   const { domain } = await params;
-  const subdomain = subdomainOf(domain);
+  const subdomain = subdomainFromHost(domain);
   if (!subdomain) notFound();
   const site = await loadSite(subdomain);
   if (!site) notFound();
