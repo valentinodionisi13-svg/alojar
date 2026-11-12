@@ -64,17 +64,18 @@ deposit as a percentage set per property. Decisions in ADR 0017.
 | Mercado Pago: connect account, payment link, signed webhooks | Built and tested with simulated responses (ADR 0018); migration 10 applied to alojar-dev 2026-11-12. Real end-to-end test pending: needs an https domain; signature and OAuth response details unverified |
 | Applied to `alojar-dev` | Done; advisor shows only the 2 intentional new notices (`record_payment`, `reverse_payment`) |
 
-## Phase 5 — Public sites (approved 2026-11-12, design first)
+## Phase 5 — Public sites (approved 2026-11-12, in progress)
 
-Scope chosen by the product owner: direct booking with an online deposit (Mercado Pago), one site per property,
-platform subdomain first, closed templates. Decisions and open questions in ADR 0019 (proposed). No code until the
-template designs are chosen in the design canvas and the ADR is approved.
+Scope chosen by the product owner: direct booking, one site per property, platform subdomain first, closed templates,
+payment by Mercado Pago or by transfer (alias + WhatsApp) chosen per organization. Decisions in ADR 0019 (accepted).
 
 | Item | Status |
 | --- | --- |
-| Template designs (2 or 3 proposals) in the design canvas | In progress |
-| ADR 0019 approved | Waiting for the product owner |
-| Everything else | Not started |
+| Six template designs in the design canvas (Cabañas, Costa, Urbano, Hostel, Departamentos, Hotel boutique), customization panel, payment screen | Done, chosen by the owner |
+| ADR 0019 | Accepted 2026-11-12 |
+| Database: sites, held bookings, public functions, payment settings (migration 11) | Done, 99 SQL checks |
+| Guest Mercado Pago checkout (service-role path without a signed-in user, rule 11) | Waiting for the owner's approval |
+| Everything else (site renderer, templates, panel editor, payment flow, email) | Not started |
 
 ## Requirements noted for later phases
 

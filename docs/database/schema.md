@@ -48,6 +48,20 @@ Tests: `supabase/tests/` (`npm run test:db`).
 `quote_stay`, `create_booking`, `set_booking_status`, `cancel_booking`, `record_payment`, `reverse_payment`.
 Each re-checks authorization itself.
 
+## Public sites (migration 11, ADR 0019)
+
+- `property_sites`: one site per property (subdomain unique, closed template key, published flag, content JSON).
+  Edited with `site.manage`; guests never read the table.
+- `payment_settings`: one row per organization (accepted ways to pay, transfer alias, WhatsApp number, deposit or full,
+  hours a transfer booking is held). Read and written only with `payment_accounts.manage`.
+- `bookings.status` gains `pending_payment` (with `hold_expires_at`, `source`, `pay_method`). A held booking keeps its
+  dates in `unit_occupancy`; expired holds are released by `private.release_expired_holds`, called before every
+  availability read or write and by the `expire_held_bookings` job (service role only).
+- Guest functions callable without an account (`anon`), scoped by subdomain, returning only what the page shows:
+  `site_content`, `site_quote`, `site_create_booking`. Limits: 2 open holds per phone, 200 per organization.
+- Panel functions: `save_payment_settings`, `confirm_transfer_payment`; `cancel_booking` also cancels held bookings.
+- Pending (needs approval): creating the Mercado Pago order for a held booking without a signed-in user.
+
 ## Integrity triggers
 
 Plan limits (`max_properties`, `max_users`), last owner protection, owner/membership separation,
