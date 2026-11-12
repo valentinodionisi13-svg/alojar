@@ -76,7 +76,8 @@ payment by Mercado Pago or by transfer (alias + WhatsApp) chosen per organizatio
 | Database: sites, held bookings, public functions, payment settings (migration 11) | Done, 99 SQL checks; applied to alojar-dev 2026-11-12, advisor shows only the intentional new notices |
 | Guest Mercado Pago checkout (service-role path without a signed-in user) | Approved 2026-11-12 (ADR 0020), not built |
 | Panel: site editor (template, address, style, texts, contact, sections, publish), payment settings (ways to pay, alias, WhatsApp, deposit or full, hold hours), pending bookings tab and transfer confirmation | Built, unit tests; no logo upload yet (needs file storage, Phase 2 photos) |
-| Everything else (public site renderer and the 6 templates, guest booking and payment pages, Mercado Pago guest checkout, email) | Not started |
+| Public site page for a subdomain: 6 templates, color and typography, availability search with price per stay, sections, contact, FAQ from the payment settings | Built; placeholder drawings instead of photos until photo upload exists; custom domains not served yet |
+| Guest booking and payment pages (`/reservar`), Mercado Pago guest checkout, transfer screen with WhatsApp message, confirmation email, expiry job | Not started |
 
 ## Requirements noted for later phases
 
