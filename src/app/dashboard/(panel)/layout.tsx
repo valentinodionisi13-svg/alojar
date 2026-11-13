@@ -2,6 +2,9 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { NavLinks, type NavItem } from "@/components/nav-links";
+import { ThemeSwitch } from "@/components/theme-switch";
+import { THEME_COOKIE, parseTheme } from "@/lib/theme/theme";
+import { cookies } from "next/headers";
 import { brand } from "@/config/brand";
 import { getMemberContext } from "@/lib/auth/context";
 import { signOut } from "@/modules/auth";
@@ -13,30 +16,38 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   const context = await getMemberContext();
   if (!context) notFound();
   const t = await getTranslations("nav");
+  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
 
-  const items: NavItem[] = [{ href: "/", label: t("home") }];
+  const items: NavItem[] = [{ href: "/", label: t("home"), icon: "home" }];
   if (context.permissions.has("properties.view")) {
-    items.push({ href: "/calendario", label: t("calendar") });
-    if (context.permissions.has("bookings.view")) items.push({ href: "/reservas", label: t("bookings") });
-    items.push({ href: "/alojamientos", label: t("accommodations") });
-    items.push({ href: "/propiedades", label: t("properties") });
+    items.push({ href: "/calendario", label: t("calendar"), icon: "calendar" });
+    if (context.permissions.has("bookings.view")) items.push({ href: "/reservas", label: t("bookings"), icon: "bookings" });
+    items.push({ href: "/alojamientos", label: t("accommodations"), icon: "accommodations" });
+    items.push({ href: "/propiedades", label: t("properties"), icon: "properties" });
   }
 
-  if (context.permissions.has("users.manage")) items.push({ href: "/usuarios", label: t("users") });
-  if (context.permissions.has("site.manage")) items.push({ href: "/sitio", label: t("site") });
-  if (context.permissions.has("payment_accounts.manage")) items.push({ href: "/ajustes/cobros", label: t("collections") });
-  if (context.permissions.has("organization.manage")) items.push({ href: "/ajustes", label: t("settings") });
+  if (context.permissions.has("users.manage")) items.push({ href: "/usuarios", label: t("users"), icon: "users" });
+  if (context.permissions.has("site.manage")) items.push({ href: "/sitio", label: t("site"), icon: "site" });
+  if (context.permissions.has("payment_accounts.manage")) items.push({ href: "/ajustes/cobros", label: t("collections"), icon: "collections" });
+  if (context.permissions.has("organization.manage")) items.push({ href: "/ajustes", label: t("settings"), icon: "settings" });
 
   return (
     <div className="flex min-h-screen flex-wrap gap-4 p-3 md:p-4">
-      <nav aria-label={t("menu")} className="glass flex flex-1 basis-44 flex-col gap-0.5 rounded-[28px] px-4 py-6 md:max-w-60">
-        <span className="px-4 pb-6 text-xl font-semibold tracking-tight">{brand.name}</span>
+      <nav aria-label={t("menu")} className="glass-dark flex flex-1 basis-44 flex-col gap-0.5 rounded-[28px] px-4 py-6 md:max-w-60">
+        <span className="px-4 pb-6 text-xl font-semibold tracking-tight text-white">{brand.name}</span>
         <NavLinks items={items} />
-        <form action={signOut} className="mt-auto pt-6">
-          <button type="submit" className="flex min-h-11 w-full items-center rounded-full px-4 text-[15px] text-foreground-soft hover:bg-white/50">
-            {t("signOut")}
-          </button>
-        </form>
+        <div className="mt-auto flex flex-col gap-2 pt-6">
+          <ThemeSwitch
+            current={theme}
+            label={t("theme.label")}
+            labels={{ light: t("theme.light"), dark: t("theme.dark"), auto: t("theme.auto") }}
+          />
+          <form action={signOut}>
+            <button type="submit" className="flex min-h-11 w-full cursor-pointer items-center rounded-full px-4 text-[15px] text-white/75 hover:bg-white/10">
+              {t("signOut")}
+            </button>
+          </form>
+        </div>
       </nav>
       <main className="min-w-0 flex-[999_1_28rem] px-3 py-6 md:px-8">{children}</main>
     </div>

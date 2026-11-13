@@ -84,10 +84,10 @@ function Slot({ propertyId, kind, unitTypeId, title, help, photos, max, onMedia 
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {photos.map((path, i) => (
             <li key={path} className="flex flex-col gap-1.5">
-              <span className={`relative block aspect-[4/3] overflow-hidden rounded-xl bg-white/60 ${kind === "logo" ? "p-2" : ""}`}>
+              <span className={`relative block aspect-[4/3] overflow-hidden rounded-xl bg-glass-soft ${kind === "logo" ? "p-2" : ""}`}>
                 <Image src={mediaUrl(path)} alt={t("photoOf", { n: i + 1, name: title })} fill sizes="200px" unoptimized className={kind === "logo" ? "object-contain p-2" : "object-cover"} />
               </span>
-              <button type="button" disabled={pending} onClick={() => remove(path)} className="min-h-11 cursor-pointer rounded-xl text-[14px] font-medium text-danger hover:bg-white/60 disabled:opacity-50">
+              <button type="button" disabled={pending} onClick={() => remove(path)} className="min-h-11 cursor-pointer rounded-xl text-[14px] font-medium text-danger hover:bg-glass-soft disabled:opacity-50">
                 {t("remove")}
               </button>
             </li>
@@ -97,7 +97,7 @@ function Slot({ propertyId, kind, unitTypeId, title, help, photos, max, onMedia 
       {!full ? (
         <div>
           <input ref={input} id={id} type="file" accept="image/jpeg,image/png,image/webp" multiple={!single} className="sr-only" onChange={(e) => pick(e.target.files)} disabled={pending} />
-          <label htmlFor={id} className={`cta inline-flex min-h-12 cursor-pointer items-center rounded-full px-5 text-[15px] font-semibold text-accent-contrast has-[:focus-visible]:outline-2 ${pending ? "opacity-60" : ""}`}>
+          <label htmlFor={id} className={`cta inline-flex min-h-12 cursor-pointer items-center rounded-full px-5 text-[15px] font-semibold has-[:focus-visible]:outline-2 ${pending ? "opacity-60" : ""}`}>
             {pending ? t("uploading") : single ? (photos.length ? t("replace") : t("add")) : t("addMany")}
           </label>
         </div>

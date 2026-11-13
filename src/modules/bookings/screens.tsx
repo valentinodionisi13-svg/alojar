@@ -17,7 +17,7 @@ const STATUS_TONE: Record<BookingStatus, string> = {
   pending_payment: "bg-accent/15 text-accent",
   confirmed: "bg-accent/10 text-accent",
   checked_in: "bg-success-tint text-success",
-  checked_out: "bg-white/60 text-muted",
+  checked_out: "bg-glass-soft text-muted",
   cancelled: "bg-danger-tint text-danger",
 };
 
@@ -48,7 +48,7 @@ async function PropertyPicker({ properties, current, path, extra = "" }: { prope
           key={p.id}
           href={`${path}?propiedad=${p.id}${extra}`}
           aria-current={p.id === current.id ? "true" : undefined}
-          className={`flex min-h-11 items-center rounded-full px-4 text-[14px] ${p.id === current.id ? "cta text-accent-contrast" : "glass-soft hover:bg-white/70"}`}
+          className={`flex min-h-11 items-center rounded-full px-4 text-[14px] ${p.id === current.id ? "cta" : "glass-soft hover:bg-glass-hover"}`}
         >
           {p.name}
         </Link>
@@ -126,7 +126,7 @@ export async function BookingsScreen({ searchParams }: { searchParams: Promise<{
 
       <nav aria-label={t("views")} className="flex flex-wrap gap-2">
         {VIEWS.map((v) => (
-          <Link key={v} href={tabHref(v)} aria-current={v === view ? "true" : undefined} className={`flex min-h-11 items-center rounded-full px-4 text-[14px] ${v === view ? "cta text-accent-contrast" : "glass-soft hover:bg-white/70"}`}>
+          <Link key={v} href={tabHref(v)} aria-current={v === view ? "true" : undefined} className={`flex min-h-11 items-center rounded-full px-4 text-[14px] ${v === view ? "cta" : "glass-soft hover:bg-glass-hover"}`}>
             {t(`views_${v}`)}{v === "pending" && (pendingCount as unknown as number) > 0 ? ` (${pendingCount as unknown as number})` : ""}
           </Link>
         ))}

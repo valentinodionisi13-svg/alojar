@@ -52,7 +52,7 @@ async function PropertyPicker({ properties, current, path, extra = "" }: { prope
           key={p.id}
           href={`${path}?propiedad=${p.id}${extra}`}
           aria-current={p.id === current.id ? "true" : undefined}
-          className={`flex min-h-11 items-center rounded-full px-4 text-[14px] ${p.id === current.id ? "cta text-accent-contrast" : "glass-soft hover:bg-white/70"}`}
+          className={`flex min-h-11 items-center rounded-full px-4 text-[14px] ${p.id === current.id ? "cta" : "glass-soft hover:bg-glass-hover"}`}
         >
           {p.name}
         </Link>
@@ -119,7 +119,7 @@ export async function AccommodationsScreen({ searchParams }: { searchParams: Sea
                 <Link href={`/alojamientos/${type.id}`} className="glass flex h-full flex-col gap-3 rounded-panel p-5 transition-transform duration-200 hover:-translate-y-0.5">
                   <div className="flex items-start justify-between gap-3">
                     <h2 className="text-lg font-semibold">{type.name}</h2>
-                    <span className={`rounded-full px-2.5 py-1 text-[13px] ${type.status === "active" ? "bg-success-tint text-success" : "bg-white/60 text-muted"}`}>
+                    <span className={`rounded-full px-2.5 py-1 text-[13px] ${type.status === "active" ? "bg-success-tint text-success" : "bg-glass-soft text-muted"}`}>
                       {t(`status.${type.status as "active" | "inactive"}`)}
                     </span>
                   </div>
@@ -393,7 +393,7 @@ export async function CalendarScreen({ searchParams }: { searchParams: Search })
                     <div className="flex flex-col"><span className="truncate font-medium">{u.name}</span><span className="truncate text-[12px] text-muted">{type.name}</span></div>
                     <div className="relative">
                       <div className={`${gridCols} absolute inset-0`} aria-hidden>
-                        {days.map((day) => <div key={day} className={`mx-0.5 rounded-full ${day === today ? "bg-accent/10" : "bg-white/35"}`} />)}
+                        {days.map((day) => <div key={day} className={`mx-0.5 rounded-full ${day === today ? "bg-accent/10" : "bg-glass-soft"}`} />)}
                       </div>
                       <div className={`${gridCols} relative h-10 items-center`}>
                         {occupancy.filter((o) => o.unitId === u.id).map((o) => {

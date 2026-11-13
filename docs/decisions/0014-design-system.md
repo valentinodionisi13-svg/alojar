@@ -30,3 +30,18 @@ The product owner approved a liquid-glass treatment over the same ink-blue direc
 - The Super Admin menu uses `.glass-dark` so the platform area is recognisable at a glance.
 - Browsers without `backdrop-filter` fall back to near-opaque surfaces.
 - Text contrast stays on the semantic tokens; nothing about permissions or behavior changed.
+
+## Amendment 2026-11-13 — "Pino y naranja" (replaces the "Azul tinta" palette)
+
+Decided with the product owner after comparing options on a design canvas.
+
+- **Type:** Arimo (SIL OFL, metric-compatible with Helvetica), self-hosted via `next/font/local`
+  (`src/fonts/`). Stack: `"Helvetica Neue", Helvetica, Arimo, Arial`. Geist removed.
+- **Color:** pine green is the accent; orange (`.cta`) is reserved for the main action of each screen.
+- **Surface:** liquid glass driven by CSS variables (`--glass-*`) plus a fine grain overlay
+  (`body::after`). The side menu is dark glass in both themes.
+- **Themes:** light and dark. Choice stored in the `theme` cookie (`light` | `dark`; absent = follow
+  the device). Root layout sets `data-theme`; `globals.css` also reacts to `prefers-color-scheme`
+  when no cookie exists. Switch lives in the dashboard side menu (`ThemeSwitch`).
+- **Consequence:** components must use semantic utilities (`bg-glass-hover`, `text-muted`, ...) and never
+  hard-coded white/black, otherwise dark mode breaks. Public sites keep their own per-site theme.

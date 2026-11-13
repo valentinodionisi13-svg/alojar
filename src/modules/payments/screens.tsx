@@ -101,7 +101,7 @@ export async function PaymentsSection({
       ) : <p className="text-[15px] text-muted">{t("none")}</p>}
 
       {links?.length ? (
-        <div className="flex flex-col gap-2 border-t border-white/40 pt-4" data-testid="open-links">
+        <div className="flex flex-col gap-2 border-t border-line pt-4" data-testid="open-links">
           <h3 className="font-medium">{t("link.open")}</h3>
           <ul className="flex flex-col gap-2">
             {links.map((l) => (
@@ -115,7 +115,7 @@ export async function PaymentsSection({
       ) : null}
 
       {canRecord && connected === true && !cancelled && !held && balance > 0 ? (
-        <div className="flex flex-col gap-3 border-t border-white/40 pt-4">
+        <div className="flex flex-col gap-3 border-t border-line pt-4">
           <h3 className="font-medium">{t("link.title")}</h3>
           <p className="text-[14px] text-muted">{t("link.hint")}</p>
           <PaymentLinkForm bookingId={bookingId} suggested={minorToInput(Math.max(deposit - paid, 0) || balance)} />
@@ -123,7 +123,7 @@ export async function PaymentsSection({
       ) : null}
 
       {canRecord && !cancelled && !held && balance > 0 ? (
-        <div className="flex flex-col gap-3 border-t border-white/40 pt-4">
+        <div className="flex flex-col gap-3 border-t border-line pt-4">
           <h3 className="font-medium">{t("form.title")}</h3>
           <RecordPaymentForm bookingId={bookingId} suggested={minorToInput(Math.max(deposit - paid, 0) || balance)} />
         </div>

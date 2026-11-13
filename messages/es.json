@@ -81,7 +81,13 @@
     "calendar": "Calendario",
     "bookings": "Reservas",
     "collections": "Cobros",
-    "site": "Sitio web"
+    "site": "Sitio web",
+    "theme": {
+      "label": "Apariencia",
+      "light": "Claro",
+      "dark": "Oscuro",
+      "auto": "Auto"
+    }
   },
   "properties": {
     "title": "Complejos",

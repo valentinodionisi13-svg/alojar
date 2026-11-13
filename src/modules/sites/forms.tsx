@@ -24,7 +24,7 @@ function Step({ id, number, title, help, children }: { id: string; number: numbe
   return (
     <section className="glass flex flex-col gap-5 rounded-panel p-5 sm:p-7" aria-labelledby={id}>
       <header className="flex items-start gap-4">
-        <span aria-hidden="true" className="cta flex size-11 shrink-0 items-center justify-center rounded-full text-lg font-semibold text-accent-contrast">{number}</span>
+        <span aria-hidden="true" className="cta flex size-11 shrink-0 items-center justify-center rounded-full text-lg font-semibold">{number}</span>
         <div className="flex flex-col gap-1">
           <h2 id={id} className="text-xl font-semibold leading-tight"><span className="sr-only">{t("step", { number })}: </span>{title}</h2>
           {help ? <p className="text-base text-muted">{help}</p> : null}
@@ -105,7 +105,7 @@ export function SiteForm({ initial, rootDomain }: { initial: SiteFormValues; roo
                   <span className="text-lg font-semibold">{t(`template.names.${key}`)}</span>
                   <span className="text-[15px] text-muted">{t(`template.hints.${key}`)}</span>
                 </span>
-                <span className="cta hidden shrink-0 rounded-full px-3 py-1 text-sm font-medium text-accent-contrast group-has-[:checked]:inline-block">{t("template.chosen")}</span>
+                <span className="cta hidden shrink-0 rounded-full px-3 py-1 text-sm font-medium group-has-[:checked]:inline-block">{t("template.chosen")}</span>
               </span>
             </label>
           ))}

@@ -56,7 +56,7 @@ export async function SiteScreen({ searchParams }: { searchParams: Promise<{ pro
               key={p.id}
               href={`/sitio?propiedad=${p.id}`}
               aria-current={p.id === property.id ? "true" : undefined}
-              className={`flex min-h-11 items-center rounded-full px-4 text-[14px] ${p.id === property.id ? "cta text-accent-contrast" : "glass-soft hover:bg-white/70"}`}
+              className={`flex min-h-11 items-center rounded-full px-4 text-[14px] ${p.id === property.id ? "cta" : "glass-soft hover:bg-glass-hover"}`}
             >
               {p.name}
             </Link>
@@ -109,7 +109,7 @@ export async function UnitPhotosSection({ params }: { params: Promise<{ id: stri
       {site ? (
         <UnitPhotos propertyId={type.property_id} unitTypeId={type.id} name={type.name} initial={readContent(site.content).media.units[type.id] ?? []} />
       ) : (
-        <div><Link href={`/sitio?propiedad=${type.property_id}`} className="cta inline-flex min-h-12 items-center rounded-full px-5 text-[15px] font-semibold text-accent-contrast">{t("inUnit.createSite")}</Link></div>
+        <div><Link href={`/sitio?propiedad=${type.property_id}`} className="cta inline-flex min-h-12 items-center rounded-full px-5 text-[15px] font-semibold">{t("inUnit.createSite")}</Link></div>
       )}
     </section>
   );

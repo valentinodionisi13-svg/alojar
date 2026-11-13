@@ -11,7 +11,7 @@ import { InviteOwnerForm, NewOrganizationForm } from "./forms";
 const statusTone = {
   active: "bg-success-tint text-success",
   suspended: "bg-warning-tint text-warning",
-  deactivated: "bg-white/60 text-muted",
+  deactivated: "bg-glass-soft text-muted",
 } as const;
 type OrgStatus = keyof typeof statusTone;
 
@@ -42,7 +42,7 @@ export async function OrganizationsScreen() {
         <ul className="flex flex-col divide-y divide-line glass rounded-panel">
           {orgs.map((o) => (
             <li key={o.id}>
-              <Link href={`/organizaciones/${o.id}`} className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-5 py-4 hover:bg-white/40">
+              <Link href={`/organizaciones/${o.id}`} className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-5 py-4 hover:bg-glass-hover">
                 <div className="flex flex-col gap-0.5">
                   <span className="font-medium">{o.name}</span>
                   <span className="text-[13px] text-muted">{planByOrg.get(o.id) ?? "—"}</span>
