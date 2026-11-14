@@ -458,7 +458,7 @@ export async function CalendarScreen({ searchParams }: { searchParams: Search })
   if (!property) return <div className="flex flex-col gap-6"><h1 className="text-[28px] font-semibold tracking-tight">{t("title")}</h1><NoProperties canManage={context.permissions.has("properties.manage")} /></div>;
 
   const today = todayIn(property.timezone);
-  const isMonth = search.vista !== "semana";
+  const isMonth = search.vista === "mes" || (search.vista !== "semana" && !search.semana); // month by default; a week link keeps showing that week
   const validDay = (value?: string) => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) ? value : null);
   const monday = mondayOf(validDay(search.semana) ?? today);
   const monthFirst = monthStart(validDay(search.mes ? `${search.mes}-01` : undefined) ?? today);

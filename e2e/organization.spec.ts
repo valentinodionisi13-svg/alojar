@@ -19,14 +19,14 @@ test("the owner creates a property and the plan limit stops the second one", asy
   const { context, page } = await owner(browser, users.ownerA);
   await page.goto(`${APP}/propiedades/nueva`);
   await page.getByLabel("Nombre").fill("Cabañas del Lago");
-  await page.getByRole("button", { name: "Crear propiedad" }).click();
+  await page.getByRole("button", { name: "Crear complejo" }).click();
   await expect(page).toHaveURL(`${APP}/propiedades`);
   await expect(page.getByText("Cabañas del Lago")).toBeVisible();
 
   // Starter plan: 1 property. The database refuses the second and the screen says so.
   await page.goto(`${APP}/propiedades/nueva`);
   await page.getByLabel("Nombre").fill("Segunda propiedad");
-  await page.getByRole("button", { name: "Crear propiedad" }).click();
+  await page.getByRole("button", { name: "Crear complejo" }).click();
   await expect(alertOf(page)).toHaveText("Llegaste al límite de tu plan.");
   await context.close();
 });
@@ -87,7 +87,7 @@ test("another organization cannot see or open any of it", async ({ browser }) =>
   const { context, page } = await owner(browser, users.ownerB);
   await page.goto(`${APP}/propiedades`);
   await expect(page.getByText("Cabañas del Lago")).toHaveCount(0);
-  await expect(page.getByText("Todavía no cargaste ninguna propiedad.")).toBeVisible();
+  await expect(page.getByText("Todavía no cargaste ningún complejo.")).toBeVisible();
 
   await page.goto(`${APP}/usuarios`);
   await expect(page.getByText(users.invitee)).toHaveCount(0);

@@ -59,8 +59,8 @@ test("reception books a stay and sees the price before confirming", async ({ bro
   await page.getByLabel("Nombre", { exact: true }).fill("Cabaña del lago");
   await page.getByLabel("Precio por noche", { exact: true }).fill("50.000");
   await page.getByRole("button", { name: "Crear alojamiento" }).click();
-  await expect(page).toHaveURL(/\/alojamientos\/[0-9a-f-]{36}$/);
-  await page.getByLabel("Nombre de la unidad", { exact: true }).fill("Lago 1");
+  await expect(page).toHaveURL(/\/alojamientos\/[0-9a-f-]{36}(\?nuevo=1)?$/);
+  await page.getByLabel("Nombre (opcional)", { exact: true }).fill("Lago 1");
   await page.getByRole("button", { name: "Agregar unidad" }).click();
   await expect(page.getByText("Lago 1", { exact: true })).toBeVisible();
 

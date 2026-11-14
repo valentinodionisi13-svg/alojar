@@ -19,21 +19,21 @@ let typePath = "";
 test("the owner creates an accommodation with a price and adds a unit", async ({ browser }) => {
   const { context, page } = await owner(browser, users.ownerA);
   await page.goto(`${APP}/alojamientos`);
-  await expect(page.getByText("Todavía no cargaste alojamientos en esta propiedad.")).toBeVisible();
+  await expect(page.getByText("Todavía no cargaste alojamientos en este complejo.")).toBeVisible();
   await page.getByRole("link", { name: "Nuevo alojamiento" }).first().click();
   await page.getByLabel("Nombre", { exact: true }).fill("Cabaña del bosque");
   await page.getByLabel("Precio por noche", { exact: true }).fill("85.000");
   await page.getByRole("button", { name: "Crear alojamiento" }).click();
-  await expect(page).toHaveURL(/\/alojamientos\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/alojamientos\/[0-9a-f-]{36}(\?nuevo=1)?$/);
   typePath = new URL(page.url()).pathname;
   await expect(page.getByRole("heading", { name: "Cabaña del bosque", level: 1 })).toBeVisible();
 
-  await page.getByLabel("Nombre de la unidad", { exact: true }).fill("Cabaña 1");
+  await page.getByLabel("Nombre (opcional)", { exact: true }).fill("Cabaña 1");
   await page.getByRole("button", { name: "Agregar unidad" }).click();
   await expect(page.getByText("Cabaña 1", { exact: true })).toBeVisible();
 
   // Duplicate names inside a type are refused with a readable message.
-  await page.getByLabel("Nombre de la unidad", { exact: true }).fill("cabaña 1");
+  await page.getByLabel("Nombre (opcional)", { exact: true }).fill("cabaña 1");
   await page.getByRole("button", { name: "Agregar unidad" }).click();
   await expect(alertOf(page)).toHaveText("Ya existe algo con ese nombre. Probá con otro.");
   await context.close();
@@ -93,7 +93,7 @@ test("a pooled type counts free rooms and refuses to block more than exist", asy
   await page.getByRole("radio", { name: /Cupo por tipo/ }).check();
   await page.getByLabel("Cantidad de habitaciones", { exact: true }).fill("3");
   await page.getByRole("button", { name: "Crear alojamiento" }).click();
-  await expect(page).toHaveURL(/\/alojamientos\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/alojamientos\/[0-9a-f-]{36}(\?nuevo=1)?$/);
   await expect(page.getByLabel("Cantidad disponible", { exact: true })).toHaveValue("3");
 
   await page.goto(`${APP}/calendario?semana=${WEEK}`);
