@@ -290,6 +290,163 @@ export async function UnitTypeScreen({ params, photos, searchParams }: { params:
 
 // ---------------------------------------------------------- calendar screen
 
+type CalendarData = {
+  types: Pick<UnitType, "id" | "name" | "kind">[];
+  units: Unit[];
+  occupancy: { id: string; unitId: string; span: { from: string; to: string }; kind: string; reason: string | null; bookingId: string | null }[];
+  guestOf: Map<string, string>;
+};
+
+async function loadCalendarData(context: MemberContext, propertyId: string, first: string, rangeEnd: string): Promise<CalendarData> {
+  const supabase = await createClient();
+  const [{ data: typeRows }, { data: unitRows }, { data: occRows }] = await Promise.all([
+    supabase.from("unit_types").select("id, name, kind, sort_order").eq("property_id", propertyId).eq("status", "active").is("archived_at", null).order("sort_order").order("name"),
+    supabase.from("units").select("id, unit_type_id, name, sort_order").eq("property_id", propertyId).eq("status", "active").is("archived_at", null).order("sort_order").order("name"),
+    supabase.from("unit_occupancy").select("id, unit_id, stay, kind, reason, booking_id").eq("property_id", propertyId).eq("active", true).overlaps("stay", `[${first},${rangeEnd})`),
+  ]);
+  const types = (typeRows ?? []) as CalendarData["types"];
+  const units = (unitRows ?? []) as Unit[];
+  const occupancy = (occRows ?? []).flatMap((o) => { const span = parseRange(o.stay as string); return span ? [{ id: o.id as string, unitId: o.unit_id as string, span, kind: o.kind as string, reason: (o.reason as string | null) ?? null, bookingId: (o.booking_id as string | null) ?? null }] : []; });
+
+  // Booking bars show the guest and open the booking; people without booking access just see "reserved".
+  const bookingIds = occupancy.flatMap((o) => (o.bookingId ? [o.bookingId] : []));
+  const guestOf = new Map<string, string>();
+  if (bookingIds.length && context.permissions.has("bookings.view")) {
+    const { data: bookingRows } = await supabase.from("bookings").select("id, guests(full_name)").in("id", bookingIds);
+    for (const row of (bookingRows ?? []) as unknown as { id: string; guests: { full_name: string } | null }[]) if (row.guests) guestOf.set(row.id, row.guests.full_name);
+  }
+  return { types, units, occupancy, guestOf };
+}
+
+/** Rows = units, columns = days. `compact` is the small version used on the home screen. */
+async function CalendarGrid({ days, today, data, canBlock, month = false, compact = false }: { days: string[]; today: string; data: CalendarData; canBlock: boolean; month?: boolean; compact?: boolean }) {
+  const t = await getTranslations("calendar");
+  const { types, units, occupancy, guestOf } = data;
+  const first = days[0]!;
+  const gridStyle = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` };
+  const labelWidth = compact ? "grid-cols-[6.5rem_1fr]" : "grid-cols-[8rem_1fr] md:grid-cols-[10rem_1fr]";
+  const rowH = compact ? "h-7" : "h-10";
+  const barH = compact ? "h-6" : "h-8";
+  const minW = month ? "min-w-[64rem]" : compact ? "min-w-[34rem]" : "min-w-[44rem]";
+  const text = compact ? "text-[12px]" : "text-[13px]";
+  return (
+    <>
+        {!types.length ? (
+      <p className="glass-soft rounded-control p-4 text-[15px]">{t("noTypes")} <Link href="/alojamientos" className="underline">{t("goToAccommodations")}</Link></p>
+    ) : (
+      <div className="overflow-x-auto">
+        <div className={`${minW} flex flex-col ${compact ? "gap-0" : "gap-1"}`}>
+          <div className={`grid ${labelWidth} items-end gap-3`}>
+            <span />
+            <div className="grid" style={gridStyle}>
+              {days.map((day) => (
+                <div key={day} className={`flex flex-col items-center ${compact ? "py-0" : "py-1"} ${text} ${day === today ? "font-semibold text-accent" : "text-muted"}`}>
+                  <span className="capitalize">{formatDay(day, { weekday: month ? "narrow" : "short" })}</span>
+                  <span className={`grid ${compact ? "size-6" : "size-7"} place-items-center ${day === today ? "rounded-full bg-accent text-accent-contrast" : ""}`}>{formatDay(day, { day: "numeric" })}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {types.map((type) => {
+            const typeUnits = units.filter((u) => u.unit_type_id === type.id);
+            if (type.kind === "pooled") {
+              const free = freePerDay(days, typeUnits.map((u) => u.id), occupancy.filter((o) => typeUnits.some((u) => u.id === o.unitId)));
+              return (
+                <div key={type.id} className={`grid ${labelWidth} items-center gap-3 ${compact ? "py-0.5" : "py-1"}`}>
+                  <div className="flex flex-col"><span className="truncate font-medium">{type.name}</span><span className="text-[12px] text-muted">{t("slotsTotal", { count: typeUnits.length })}</span></div>
+                  <div className="grid" style={gridStyle}>
+                    {free.map((n, i) => (
+                      <div key={days[i]} className="px-0.5">
+                        <div className={`grid ${rowH} place-items-center rounded-full text-[14px] font-medium ${n === 0 ? "bg-danger-tint text-danger" : "glass-soft"}`} aria-label={t("freeSlots", { count: n })}>{n}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            }
+            return typeUnits.map((u) => (
+              <div key={u.id} className={`grid ${labelWidth} items-center gap-3 ${compact ? "py-0.5" : "py-1"}`}>
+                <div className="flex flex-col"><span className="truncate font-medium">{u.name}</span><span className="truncate text-[12px] text-muted">{type.name}</span></div>
+                <div className="relative">
+                  <div className="absolute inset-0 grid" style={gridStyle} aria-hidden>
+                    {days.map((day) => <div key={day} className={`mx-0.5 rounded-full ${day === today ? "bg-accent/10" : "bg-glass-soft"}`} />)}
+                  </div>
+                  <div className={`relative grid ${rowH} items-center`} style={gridStyle}>
+                    {occupancy.filter((o) => o.unitId === u.id).map((o) => {
+                      const cols = columnsInRange(first, days.length, o.span);
+                      if (!cols) return null;
+                      const guest = o.bookingId ? guestOf.get(o.bookingId) : undefined;
+                      const label = o.reason ?? guest ?? (o.kind === "block" ? t("blocked") : t("booked"));
+                      const shape = `${cols.cutBefore ? "rounded-l-md" : "rounded-l-full"} ${cols.cutAfter ? "rounded-r-md" : "rounded-r-full"}`;
+                      if (o.bookingId && guest) {
+                        return (
+                          <Link
+                            key={o.id}
+                            href={`/reservas/${o.bookingId}`}
+                            style={{ gridColumn: `${cols.start} / ${cols.end}` }}
+                            className={`cta mx-0.5 flex ${barH} items-center overflow-hidden px-3 ${text} text-white ${shape}`}
+                            title={label}
+                          >
+                            <span className="truncate">{label}</span>
+                          </Link>
+                        );
+                      }
+                      return (
+                        <div
+                          key={o.id}
+                          style={{ gridColumn: `${cols.start} / ${cols.end}` }}
+                          className={`cta mx-0.5 flex ${barH} items-center justify-between gap-1 overflow-hidden px-3 ${text} text-white ${shape}`}
+                          title={label}
+                        >
+                          <span className="truncate">{label}</span>
+                          {canBlock && o.kind === "block" ? (
+                            <form action={releaseBlock}>
+                              <input type="hidden" name="id" value={o.id} />
+                              <button type="submit" aria-label={t("release", { name: u.name })} title={t("releaseTitle")} className="grid size-6 place-items-center rounded-full bg-white/20 hover:bg-white/35">×</button>
+                            </form>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            ));
+          })}
+        </div>
+      </div>
+    )}
+    </>
+  );
+}
+
+
+/** Compact next-7-days view for the home screen (first complex the person can see). */
+export async function WeekGlance() {
+  const context = await requireViewer();
+  await connection(); // "today" depends on the clock
+  if (!context.permissions.has("properties.view")) return null;
+  const t = await getTranslations("calendar");
+  const property = (await loadProperties())[0];
+  if (!property) return null;
+  const today = todayIn(property.timezone);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
+  const data = await loadCalendarData(context, property.id, today, addDays(today, 7));
+  if (!data.types.length) return null;
+  return (
+    <section aria-labelledby="week" className="glass flex flex-col gap-3 rounded-[28px] p-4 md:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="week" className="text-lg font-semibold tracking-tight">{t("glance.title")}</h2>
+        <Link href="/calendario" className="text-[14px] font-medium underline underline-offset-4">{t("glance.open")}</Link>
+      </div>
+      <div className="overflow-x-auto">
+        <CalendarGrid days={days} today={today} data={data} canBlock={false} compact />
+      </div>
+    </section>
+  );
+}
+
 export async function CalendarScreen({ searchParams }: { searchParams: Search }) {
   const context = await requireViewer();
   await connection(); // "today" depends on the clock
@@ -301,7 +458,7 @@ export async function CalendarScreen({ searchParams }: { searchParams: Search })
   if (!property) return <div className="flex flex-col gap-6"><h1 className="text-[28px] font-semibold tracking-tight">{t("title")}</h1><NoProperties canManage={context.permissions.has("properties.manage")} /></div>;
 
   const today = todayIn(property.timezone);
-  const isMonth = search.vista === "mes";
+  const isMonth = search.vista !== "semana";
   const validDay = (value?: string) => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) ? value : null);
   const monday = mondayOf(validDay(search.semana) ?? today);
   const monthFirst = monthStart(validDay(search.mes ? `${search.mes}-01` : undefined) ?? today);
@@ -309,24 +466,8 @@ export async function CalendarScreen({ searchParams }: { searchParams: Search })
   const first = days[0]!;
   const rangeEnd = addDays(days.at(-1)!, 1);
 
-  const supabase = await createClient();
-  const [{ data: typeRows }, { data: unitRows }, { data: occRows }] = await Promise.all([
-    supabase.from("unit_types").select("id, name, kind, sort_order").eq("property_id", property.id).eq("status", "active").is("archived_at", null).order("sort_order").order("name"),
-    supabase.from("units").select("id, unit_type_id, name, sort_order").eq("property_id", property.id).eq("status", "active").is("archived_at", null).order("sort_order").order("name"),
-    supabase.from("unit_occupancy").select("id, unit_id, stay, kind, reason, booking_id").eq("property_id", property.id).eq("active", true).overlaps("stay", `[${first},${rangeEnd})`),
-  ]);
-  const types = (typeRows ?? []) as Pick<UnitType, "id" | "name" | "kind">[];
-  const units = (unitRows ?? []) as Unit[];
-  const occupancy = (occRows ?? []).flatMap((o) => { const span = parseRange(o.stay as string); return span ? [{ id: o.id as string, unitId: o.unit_id as string, span, kind: o.kind as string, reason: (o.reason as string | null) ?? null, bookingId: (o.booking_id as string | null) ?? null }] : []; });
-
-  // Booking bars show the guest and open the booking; people without booking access just see "reserved".
-  const bookingIds = occupancy.flatMap((o) => (o.bookingId ? [o.bookingId] : []));
-  const guestOf = new Map<string, string>();
-  if (bookingIds.length && context.permissions.has("bookings.view")) {
-    const { data: bookingRows } = await supabase.from("bookings").select("id, guests(full_name)").in("id", bookingIds);
-    for (const row of (bookingRows ?? []) as unknown as { id: string; guests: { full_name: string } | null }[]) if (row.guests) guestOf.set(row.id, row.guests.full_name);
-  }
-
+  const data = await loadCalendarData(context, property.id, first, rangeEnd);
+  const { types, units } = data;
   const targets: BlockTarget[] = [];
   for (const type of types) {
     if (type.kind === "pooled") targets.push({ value: `type:${type.id}`, label: `${type.name} (${t("block.byQuantity")})`, pooled: true });
@@ -334,7 +475,7 @@ export async function CalendarScreen({ searchParams }: { searchParams: Search })
   }
 
   const base = `/calendario?propiedad=${property.id}`;
-  const weekLink = (week: string) => `${base}&semana=${week}`;
+  const weekLink = (week: string) => `${base}&vista=semana&semana=${week}`;
   const monthLink = (month: string) => `${base}&vista=mes&mes=${month.slice(0, 7)}`;
   const prev = isMonth ? monthLink(shiftMonth(monthFirst, -1)) : weekLink(addDays(monday, -7));
   const next = isMonth ? monthLink(shiftMonth(monthFirst, 1)) : weekLink(addDays(monday, 7));
@@ -342,8 +483,6 @@ export async function CalendarScreen({ searchParams }: { searchParams: Search })
   const title = isMonth
     ? formatDay(first, { month: "long", year: "numeric" })
     : `${formatDay(days[0]!, { day: "numeric", month: "long" })} – ${formatDay(days[6]!, { day: "numeric", month: "long", year: "numeric" })}`;
-  const gridStyle = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` };
-  const labelWidth = "grid-cols-[8rem_1fr] md:grid-cols-[10rem_1fr]";
 
   return (
     <div className="flex flex-col gap-6">
@@ -351,10 +490,10 @@ export async function CalendarScreen({ searchParams }: { searchParams: Search })
         <h1 className="text-[28px] font-semibold tracking-tight">{t("title")}</h1>
         <p className="text-[15px] text-muted">{t("intro")}</p>
       </header>
-      <PropertyPicker properties={properties} current={property} path="/calendario" extra={isMonth ? `&vista=mes&mes=${monthFirst.slice(0, 7)}` : `&semana=${monday}`} />
+      <PropertyPicker properties={properties} current={property} path="/calendario" extra={isMonth ? `&vista=mes&mes=${monthFirst.slice(0, 7)}` : `&vista=semana&semana=${monday}`} />
 
       <div role="group" aria-label={t("view.label")} className="glass-soft flex w-fit gap-1 rounded-full p-1">
-        {([["semana", weekLink(mondayOf(today)), !isMonth], ["mes", monthLink(today), isMonth]] as const).map(([key, href, active]) => (
+        {([["mes", monthLink(today), isMonth], ["semana", weekLink(mondayOf(today)), !isMonth]] as const).map(([key, href, active]) => (
           <Link key={key} href={href} aria-current={active ? "page" : undefined} className={`flex min-h-10 items-center rounded-full px-5 text-[15px] ${active ? "cta font-semibold" : "text-foreground-soft hover:bg-glass-hover"}`}>
             {t(`view.${key}`)}
           </Link>
@@ -371,92 +510,7 @@ export async function CalendarScreen({ searchParams }: { searchParams: Search })
           </div>
         </div>
 
-        {!types.length ? (
-          <p className="glass-soft rounded-control p-4 text-[15px]">{t("noTypes")} <Link href="/alojamientos" className="underline">{t("goToAccommodations")}</Link></p>
-        ) : (
-          <div className="overflow-x-auto">
-            <div className={`${isMonth ? "min-w-[64rem]" : "min-w-[44rem]"} flex flex-col gap-1`}>
-              <div className={`grid ${labelWidth} items-end gap-3`}>
-                <span />
-                <div className="grid" style={gridStyle}>
-                  {days.map((day) => (
-                    <div key={day} className={`flex flex-col items-center py-1 text-[13px] ${day === today ? "font-semibold text-accent" : "text-muted"}`}>
-                      <span className="capitalize">{formatDay(day, { weekday: isMonth ? "narrow" : "short" })}</span>
-                      <span className={day === today ? "grid size-7 place-items-center rounded-full bg-accent text-accent-contrast" : "grid size-7 place-items-center"}>{formatDay(day, { day: "numeric" })}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {types.map((type) => {
-                const typeUnits = units.filter((u) => u.unit_type_id === type.id);
-                if (type.kind === "pooled") {
-                  const free = freePerDay(days, typeUnits.map((u) => u.id), occupancy.filter((o) => typeUnits.some((u) => u.id === o.unitId)));
-                  return (
-                    <div key={type.id} className={`grid ${labelWidth} items-center gap-3 py-1`}>
-                      <div className="flex flex-col"><span className="truncate font-medium">{type.name}</span><span className="text-[12px] text-muted">{t("slotsTotal", { count: typeUnits.length })}</span></div>
-                      <div className="grid" style={gridStyle}>
-                        {free.map((n, i) => (
-                          <div key={days[i]} className="px-0.5">
-                            <div className={`grid h-10 place-items-center rounded-full text-[14px] font-medium ${n === 0 ? "bg-danger-tint text-danger" : "glass-soft"}`} aria-label={t("freeSlots", { count: n })}>{n}</div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                }
-                return typeUnits.map((u) => (
-                  <div key={u.id} className={`grid ${labelWidth} items-center gap-3 py-1`}>
-                    <div className="flex flex-col"><span className="truncate font-medium">{u.name}</span><span className="truncate text-[12px] text-muted">{type.name}</span></div>
-                    <div className="relative">
-                      <div className="absolute inset-0 grid" style={gridStyle} aria-hidden>
-                        {days.map((day) => <div key={day} className={`mx-0.5 rounded-full ${day === today ? "bg-accent/10" : "bg-glass-soft"}`} />)}
-                      </div>
-                      <div className="relative grid h-10 items-center" style={gridStyle}>
-                        {occupancy.filter((o) => o.unitId === u.id).map((o) => {
-                          const cols = columnsInRange(first, days.length, o.span);
-                          if (!cols) return null;
-                          const guest = o.bookingId ? guestOf.get(o.bookingId) : undefined;
-                          const label = o.reason ?? guest ?? (o.kind === "block" ? t("blocked") : t("booked"));
-                          const shape = `${cols.cutBefore ? "rounded-l-md" : "rounded-l-full"} ${cols.cutAfter ? "rounded-r-md" : "rounded-r-full"}`;
-                          if (o.bookingId && guest) {
-                            return (
-                              <Link
-                                key={o.id}
-                                href={`/reservas/${o.bookingId}`}
-                                style={{ gridColumn: `${cols.start} / ${cols.end}` }}
-                                className={`cta mx-0.5 flex h-8 items-center overflow-hidden px-3 text-[13px] text-white ${shape}`}
-                                title={label}
-                              >
-                                <span className="truncate">{label}</span>
-                              </Link>
-                            );
-                          }
-                          return (
-                            <div
-                              key={o.id}
-                              style={{ gridColumn: `${cols.start} / ${cols.end}` }}
-                              className={`cta mx-0.5 flex h-8 items-center justify-between gap-1 overflow-hidden px-3 text-[13px] text-white ${shape}`}
-                              title={label}
-                            >
-                              <span className="truncate">{label}</span>
-                              {canBlock && o.kind === "block" ? (
-                                <form action={releaseBlock}>
-                                  <input type="hidden" name="id" value={o.id} />
-                                  <button type="submit" aria-label={t("release", { name: u.name })} title={t("releaseTitle")} className="grid size-6 place-items-center rounded-full bg-white/20 hover:bg-white/35">×</button>
-                                </form>
-                              ) : null}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                ));
-              })}
-            </div>
-          </div>
-        )}
+        <CalendarGrid days={days} today={today} data={data} canBlock={canBlock} month={isMonth} />
       </div>
 
       {canBlock && targets.length ? (

@@ -56,15 +56,6 @@
       "staying": "Alojados ahora",
       "pending": "Esperan el pago"
     },
-    "week": {
-      "title": "Esta semana",
-      "open": "Abrir calendario",
-      "today": "Hoy",
-      "occupancy": "{occupied} de {total} ocupadas",
-      "arrivals": "Llegadas",
-      "departures": "Salidas",
-      "legend": "↓ llegadas · ↑ salidas"
-    },
     "upcoming": {
       "arrivals": "Próximas llegadas",
       "arrivalsEmpty": "No hay llegadas en los próximos 7 días.",
@@ -76,6 +67,9 @@
       "title": "Esperan el pago",
       "hint": "Si no pagan a tiempo, las fechas se liberan solas.",
       "expires": "Vence {when}"
+    },
+    "week": {
+      "today": "Hoy"
     }
   },
   "auth": {
@@ -475,7 +469,7 @@
   },
   "calendar": {
     "title": "Calendario",
-    "intro": "Qué unidad está ocupada o bloqueada cada día, por semana o por mes.",
+    "intro": "Qué unidad está ocupada o bloqueada cada día, por mes o por semana.",
     "prevWeek": "Semana anterior",
     "nextWeek": "Semana siguiente",
     "today": "Hoy",
@@ -508,6 +502,10 @@
       "label": "Vista del calendario",
       "semana": "Semana",
       "mes": "Mes"
+    },
+    "glance": {
+      "title": "Próximos 7 días",
+      "open": "Ver calendario"
     }
   },
   "bookings": {

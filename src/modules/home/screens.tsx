@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { buttonClass } from "@/components/ui/button";
 import { getMemberContext } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
-import { addDays, formatDay, parseRange, todayIn } from "@/modules/accommodations";
+import { addDays, formatDay, todayIn, WeekGlance } from "@/modules/accommodations";
 
 type StepKey = "property" | "accommodations" | "photos" | "prices" | "payments" | "publish";
 type Step = { key: StepKey; href: string; done: boolean };
@@ -94,8 +94,6 @@ export async function HomeScreen() {
   type Overview = {
     day: string; timezone: string;
     tiles: { key: "arrivals" | "departures" | "staying" | "pending"; value: number }[];
-    week: { day: string; occupied: number; arrivals: number; departures: number }[];
-    totalUnits: number;
     arrivals: Row[]; departures: Row[]; pending: Row[];
   };
   let overview: Overview | null = null;
@@ -108,32 +106,17 @@ export async function HomeScreen() {
       const q = supabase.from("bookings").select("id", { count: "exact", head: true }).eq("status", status);
       return (extra ? extra(q) : q) as PromiseLike<{ count: number | null }>;
     };
-    const [arrivalsToday, departuresToday, staying, pendingCount, unitsTotal, occupancy, upcoming, pending] = await Promise.all([
+    const [arrivalsToday, departuresToday, staying, pendingCount, upcoming, pending] = await Promise.all([
       count("confirmed", (q) => q.eq("check_in", day)),
       count("checked_in", (q) => q.eq("check_out", day)),
       count("checked_in"),
       count("pending_payment"),
-      supabase.from("units").select("id", { count: "exact", head: true }).eq("status", "active").is("archived_at", null),
-      supabase.from("unit_occupancy").select("unit_id, stay").eq("active", true).eq("kind", "booking").overlaps("stay", `[${day},${weekEnd})`),
       supabase.from("bookings").select(columns).in("status", ["confirmed", "checked_in", "pending_payment"])
         .or(`and(check_in.gte.${day},check_in.lt.${weekEnd}),and(check_out.gte.${day},check_out.lt.${weekEnd})`)
         .order("check_in").limit(80),
       supabase.from("bookings").select(columns).eq("status", "pending_payment").order("hold_expires_at").limit(5),
     ]);
     const rows = (upcoming.data ?? []) as unknown as Row[];
-    const spans = (occupancy.data ?? []).flatMap((o) => {
-      const span = parseRange(o.stay as string);
-      return span ? [{ unitId: o.unit_id as string, span }] : [];
-    });
-    const week = Array.from({ length: 7 }, (_, i) => {
-      const d = addDays(day, i);
-      return {
-        day: d,
-        occupied: new Set(spans.filter((x) => x.span.from <= d && d < x.span.to).map((x) => x.unitId)).size,
-        arrivals: rows.filter((r) => r.check_in === d && r.status !== "checked_in").length,
-        departures: rows.filter((r) => r.check_out === d && r.status !== "pending_payment").length,
-      };
-    });
     overview = {
       day, timezone,
       tiles: [
@@ -142,8 +125,6 @@ export async function HomeScreen() {
         { key: "staying", value: staying.count ?? 0 },
         { key: "pending", value: pendingCount.count ?? 0 },
       ],
-      week,
-      totalUnits: unitsTotal.count ?? 0,
       arrivals: rows.filter((r) => r.check_in >= day && r.check_in < weekEnd && r.status !== "checked_in").slice(0, 6),
       departures: rows.filter((r) => r.check_out >= day && r.check_out < weekEnd && r.status !== "pending_payment").slice(0, 6),
       pending: (pending.data ?? []) as unknown as Row[],
@@ -211,35 +192,7 @@ export async function HomeScreen() {
             </ul>
           </section>
 
-          <section aria-labelledby="week" className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="week" className="text-xl font-semibold tracking-tight">{t("week.title")}</h2>
-              <Link href="/calendario" className={buttonClass("secondary")}>{t("week.open")}</Link>
-            </div>
-            <ul className="grid grid-cols-4 gap-2 md:grid-cols-7">
-              {overview.week.map((d) => {
-                const isToday = d.day === overview.day;
-                const share = overview.totalUnits ? Math.min(100, Math.round((d.occupied / overview.totalUnits) * 100)) : 0;
-                return (
-                  <li key={d.day} className={`flex flex-col gap-2 rounded-[20px] p-3 ${isToday ? "glass ring-2 ring-accent" : "glass-soft"}`}>
-                    <span className="flex flex-col leading-tight">
-                      <span className="text-[12px] capitalize text-muted">{isToday ? t("week.today") : formatDay(d.day, { weekday: "short" })}</span>
-                      <span className="text-xl font-semibold">{formatDay(d.day, { day: "numeric" })}</span>
-                    </span>
-                    <span className="h-1.5 overflow-hidden rounded-full bg-line" role="img" aria-label={t("week.occupancy", { occupied: d.occupied, total: overview.totalUnits })}>
-                      <span className="block h-full rounded-full bg-accent" style={{ width: `${share}%` }} />
-                    </span>
-                    <span className="text-[12px] text-muted">{t("week.occupancy", { occupied: d.occupied, total: overview.totalUnits })}</span>
-                    <span className="flex gap-2 text-[12px] text-foreground-soft">
-                      <span title={t("week.arrivals")}>↓ {d.arrivals}</span>
-                      <span title={t("week.departures")}>↑ {d.departures}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="text-[13px] text-muted">{t("week.legend")}</p>
-          </section>
+          <WeekGlance />
 
           <div className="grid gap-6 lg:grid-cols-2">
             {([["arrivals", overview.arrivals, "check_in"], ["departures", overview.departures, "check_out"]] as const).map(([key, list, field]) => (
