@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { MEDIA_LIMITS, mediaUrl, type SiteMedia } from "./media";
-import { removeSitePhoto, uploadSitePhoto } from "./photo-actions";
+import { moveSitePhoto, removeSitePhoto, uploadSitePhoto } from "./photo-actions";
 
 type Kind = "logo" | "cover" | "gallery" | "unit";
 
@@ -73,12 +73,24 @@ function Slot({ propertyId, kind, unitTypeId, title, help, photos, max, onMedia 
     });
   }
 
+  function reorder(path: string, direction: "earlier" | "later") {
+    if (kind !== "gallery" && kind !== "unit") return;
+    setError("");
+    start(async () => {
+      const result = await moveSitePhoto({ propertyId, kind, unitTypeId, path, direction });
+      if (result.ok) onMedia(result.media);
+      else setError(result.error);
+    });
+  }
+
   const full = !single && photos.length >= max;
+  const canOrder = (kind === "gallery" || kind === "unit") && photos.length > 1;
   return (
     <section className="glass-soft flex flex-col gap-3 rounded-panel p-5" aria-labelledby={`${id}-t`}>
       <div className="flex flex-col gap-0.5">
         <h3 id={`${id}-t`} className="text-[17px] font-semibold">{title}</h3>
         <p className="text-[15px] text-muted">{help}</p>
+        {canOrder ? <p className="text-[14px] text-muted">{t("orderHint")}</p> : null}
       </div>
       {photos.length > 0 ? (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -87,6 +99,12 @@ function Slot({ propertyId, kind, unitTypeId, title, help, photos, max, onMedia 
               <span className={`relative block aspect-[4/3] overflow-hidden rounded-xl bg-glass-soft ${kind === "logo" ? "p-2" : ""}`}>
                 <Image src={mediaUrl(path)} alt={t("photoOf", { n: i + 1, name: title })} fill sizes="200px" unoptimized className={kind === "logo" ? "object-contain p-2" : "object-cover"} />
               </span>
+              {canOrder ? (
+                <span className="flex gap-1.5">
+                  <button type="button" disabled={pending || i === 0} onClick={() => reorder(path, "earlier")} aria-label={t("moveEarlier", { n: i + 1 })} className="min-h-11 flex-1 cursor-pointer rounded-xl text-lg hover:bg-glass-soft disabled:cursor-default disabled:opacity-30">‹</button>
+                  <button type="button" disabled={pending || i === photos.length - 1} onClick={() => reorder(path, "later")} aria-label={t("moveLater", { n: i + 1 })} className="min-h-11 flex-1 cursor-pointer rounded-xl text-lg hover:bg-glass-soft disabled:cursor-default disabled:opacity-30">›</button>
+                </span>
+              ) : null}
               <button type="button" disabled={pending} onClick={() => remove(path)} className="min-h-11 cursor-pointer rounded-xl text-[14px] font-medium text-danger hover:bg-glass-soft disabled:opacity-50">
                 {t("remove")}
               </button>

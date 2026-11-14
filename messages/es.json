@@ -906,7 +906,10 @@
         "tooMany": "Llegaste al máximo de fotos en este lugar.",
         "noSite": "Primero guardá el sitio.",
         "generic": "No pudimos subir la foto. Probá de nuevo."
-      }
+      },
+      "moveEarlier": "Mover la foto {n} antes",
+      "moveLater": "Mover la foto {n} después",
+      "orderHint": "La primera foto es la principal. Usá las flechas para cambiar el orden."
     }
   },
   "publicSite": {
@@ -1025,7 +1028,18 @@
       },
       "orderTitle": "Reserva en {property}",
       "goToPay": "Ir a pagar con Mercado Pago",
-      "redirecting": "Te llevamos a Mercado Pago para pagar {amount}. Si no pasa nada, tocá el botón."
+      "redirecting": "Te llevamos a Mercado Pago para pagar {amount}. Si no pasa nada, tocá el botón.",
+      "paidEmail": {
+        "subject": "Pago recibido: reserva {code} en {property}",
+        "hello": "Hola {name}, recibimos tu pago.",
+        "received": "Pago acreditado: {amount}.",
+        "confirmed": "Tu reserva está confirmada. Código de reserva: {code}",
+        "code": "Código de reserva: {code}",
+        "stay": "{unit} en {property}, del {checkIn} al {checkOut}, para {guests, plural, one {# persona} other {# personas}}.",
+        "balance": "Saldo que queda por pagar: {balance}.",
+        "settled": "La reserva está paga por completo.",
+        "lookup": "Con tu código y los últimos 4 dígitos de tu teléfono podés consultar la reserva en el sitio, en la sección Consultar mi reserva."
+      }
     },
     "transferName": "Transferencia",
     "highlights": "Por qué reservar acá",

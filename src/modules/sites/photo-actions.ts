@@ -7,7 +7,7 @@ import { z } from "zod";
 import { requirePermission } from "@/lib/auth/context";
 import { logger } from "@/lib/logger";
 import { createClient } from "@/lib/supabase/server";
-import { CONTENT_TYPE, MEDIA_BUCKET, MEDIA_LIMITS, mediaPathSchema, sniffImage, type SiteMedia } from "./media";
+import { CONTENT_TYPE, MEDIA_BUCKET, MEDIA_LIMITS, mediaPathSchema, moveItem, sniffImage, type SiteMedia } from "./media";
 import { readContent } from "./schemas";
 
 export type PhotoResult = { ok: true; media: SiteMedia } | { ok: false; error: string };
@@ -118,6 +118,35 @@ export async function removeSitePhoto(input: z.input<typeof removal>): Promise<P
     return fail(t("generic"));
   }
   await supabase.storage.from(MEDIA_BUCKET).remove([path]);
+  revalidatePath("/sitio");
+  return { ok: true, media: next };
+}
+
+const move = z
+  .object({ propertyId: z.uuid(), kind: z.enum(["gallery", "unit"]), unitTypeId: z.uuid().optional(), path: mediaPathSchema, direction: z.enum(["earlier", "later"]) })
+  .refine((v) => v.kind !== "unit" || v.unitTypeId !== undefined);
+
+/** Changes the order of a gallery or accommodation photo by one place; the first one is the main photo. */
+export async function moveSitePhoto(input: z.input<typeof move>): Promise<PhotoResult> {
+  const t = await getTranslations("sites.photos.errors");
+  const parsed = move.safeParse(input);
+  if (!parsed.success) return fail(t("invalid"));
+  const { propertyId, kind, unitTypeId, path, direction } = parsed.data;
+
+  const context = await requirePermission("site.manage", propertyId);
+  const { supabase, site } = await loadSiteRow(propertyId);
+  if (!site) return fail(t("noSite"));
+  const media = readContent(site.content).media;
+
+  const next: SiteMedia = { ...media, units: { ...media.units } };
+  if (kind === "gallery") next.gallery = moveItem(media.gallery, path, direction);
+  else next.units[unitTypeId as string] = moveItem(listOf(media, "unit", unitTypeId), path, direction);
+
+  const { error } = await saveMedia(supabase, site, next);
+  if (error) {
+    logger.error({ event: "sites.photo_move_failed", organizationId: context.organizationId, code: error.code ?? "unknown" });
+    return fail(t("generic"));
+  }
   revalidatePath("/sitio");
   return { ok: true, media: next };
 }

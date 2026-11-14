@@ -17,6 +17,8 @@ type Deps = {
   tokenKey: string | undefined;
   doFetch?: typeof fetch;
   log?: (event: string, fields: { code?: string; status?: number | string }) => void;
+  /** Called once, only when this notification recorded a payment that was not in the database yet. Must not throw. */
+  onPaid?: (info: { linkId: string }) => Promise<void>;
 };
 
 const PROVIDER = "mercadopago";
@@ -73,7 +75,12 @@ export async function processNotification(input: NotificationInput, deps: Deps):
     const outcome = interpretOrder(order);
     let result = { error: null as { message?: string } | null };
 
+    let alreadyRecorded = false;
     if (outcome.kind === "paid" && order.external_reference) {
+      if (deps.onPaid) {
+        const known = await deps.admin.from("payments").select("id").eq("provider_payment_id", outcome.paymentId).maybeSingle();
+        alreadyRecorded = Boolean(known.data);
+      }
       result = await deps.admin.rpc("record_provider_payment", {
         p_link_id: order.external_reference,
         p_provider_payment_id: outcome.paymentId,
@@ -93,6 +100,10 @@ export async function processNotification(input: NotificationInput, deps: Deps):
       if (!permanent) return { status: 500, outcome: "record_failed" };
     }
     await deps.admin.rpc("finish_webhook_event", { p_provider: PROVIDER, p_event_id: eventId });
+    if (outcome.kind === "paid" && order.external_reference && !result.error && !alreadyRecorded && deps.onPaid) {
+      // The money is recorded and the event closed: a failing email must never turn into a retry.
+      await deps.onPaid({ linkId: order.external_reference }).catch(() => log("payments.paid_email_failed", { code: "unexpected" }));
+    }
     return { status: 200, outcome: outcome.kind };
   } catch {
     log("payments.webhook_failed", { code: "provider_or_token" });

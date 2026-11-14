@@ -78,11 +78,15 @@ payment by Mercado Pago or by transfer (alias + WhatsApp) chosen per organizatio
 | Panel: site editor (template, address, style, texts, contact, sections, publish), payment settings (ways to pay, alias, WhatsApp, deposit or full, hold hours), pending bookings tab and transfer confirmation | Built, unit tests; no logo upload yet (needs file storage, Phase 2 photos) |
 | Public site page for a subdomain: 6 templates, color and typography, availability search with price per stay, sections, contact, FAQ from the payment settings | Built; placeholder drawings instead of photos until photo upload exists; custom domains not served yet |
 | Guest booking page (`/reservar`): summary, details, Mercado Pago or transfer, alias and WhatsApp message with the receipt | Built |
-| Booking-received email to the guest (Resend REST, no key = no email; sent when the booking is created, with code, dates, amount due and deadline) | Built; the "paid" email after the webhook is not done yet |
+| Booking-received email to the guest (Resend REST, no key = no email; sent when the booking is created, with code, dates, amount due and deadline) | Built; the "payment received" email is sent after the Mercado Pago webhook records a new payment (once per payment, guest email optional; a failing email never fails the webhook) |
 | Expiry job: `/api/cron/expire-holds` (Vercel Cron daily, `CRON_SECRET`) calling `expire_held_bookings`; expired holds are also released lazily on every availability check | Built |
 | Booking lookup by code (`/consultar`, code + last 4 phone digits, `site_booking_lookup`, 7 SQL checks; applied to alojar-dev) | Built |
-| Logo, cover, gallery and per-accommodation photos (ADR 0021; editor section "Fotos y logo", bucket `site-media`, quota from plan `storage_mb`) | Built; reordering and orphan cleanup pending |
+| Logo, cover, gallery and per-accommodation photos (ADR 0021; editor section "Fotos y logo", bucket `site-media`, quota from plan `storage_mb`) | Built; photos can be reordered (arrows, first one is the main photo); orphan cleanup pending |
 | Per-IP rate limit at the edge (limits guessing of the lookup and holds) | Not started, infra rule in Vercel |
+
+Also built outside the original list, agreed with the product owner (2026-11-13): "Pino y naranja" visual redesign with light/dark theme
+(ADR 0014 amendment), first-steps guide, today summary, compact week calendar and upcoming arrivals/departures on the
+dashboard home, and a month view (default) in the calendar.
 
 ## Requirements noted for later phases
 

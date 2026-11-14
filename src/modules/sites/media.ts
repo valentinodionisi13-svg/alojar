@@ -34,3 +34,13 @@ export function sniffImage(bytes: Uint8Array): "jpg" | "png" | "webp" | null {
 }
 
 export const CONTENT_TYPE = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } as const;
+
+/** Swaps a photo with its neighbour. Returns the same list when it cannot move (not found, first or last). */
+export function moveItem(list: string[], path: string, direction: "earlier" | "later"): string[] {
+  const from = list.indexOf(path);
+  const to = direction === "earlier" ? from - 1 : from + 1;
+  if (from < 0 || to < 0 || to >= list.length) return list;
+  const next = [...list];
+  [next[from], next[to]] = [next[to]!, next[from]!];
+  return next;
+}

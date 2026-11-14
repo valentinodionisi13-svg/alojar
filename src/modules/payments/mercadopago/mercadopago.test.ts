@@ -112,7 +112,7 @@ describe("notifications", () => {
   const sign = (dataId: string, requestId: string) =>
     `ts=1,v1=${createHmac("sha256", secret).update(signatureManifest(dataId, requestId, "1")).digest("hex")}`;
 
-  function setup(opts: { begin?: boolean; account?: boolean; order?: unknown; recordError?: string } = {}) {
+  function setup(opts: { begin?: boolean; account?: boolean; order?: unknown; recordError?: string; known?: boolean } = {}) {
     const calls: { fn: string; args: Record<string, unknown> }[] = [];
     const admin = {
       rpc: vi.fn(async (fn: string, args: Record<string, unknown>) => {
@@ -121,7 +121,9 @@ describe("notifications", () => {
         if (fn.startsWith("record_") && opts.recordError) return { data: null, error: { message: opts.recordError } };
         return { data: "ok", error: null };
       }),
-      from: () => ({
+      from: (table: string) => table === "payments" ? ({
+        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: opts.known ? { id: "pay-row" } : null, error: null }) }) }),
+      }) : ({
         select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: opts.account === false ? null : { access_token_enc: encryptToken("tok", key) }, error: null }) }) }) }),
       }),
     };
@@ -150,6 +152,32 @@ describe("notifications", () => {
       p_link_id: "link-1", p_provider_payment_id: "PAY1", p_amount_minor: 9000, p_provider_user_id: "77",
     });
     expect(s.calls.at(-1)?.fn).toBe("finish_webhook_event");
+  });
+  it("tells the guest once when a new payment is recorded", async () => {
+    const s = setup();
+    const onPaid = vi.fn(async () => {});
+    const out = await processNotification(input({ body: { id: "evt-1", type: "order", user_id: "77", data: { id: "ORD1" } } }), { ...s.deps, onPaid });
+    expect(out.outcome).toBe("paid");
+    expect(onPaid).toHaveBeenCalledExactlyOnceWith({ linkId: "link-1" });
+  });
+  it("does not email again when the payment was already recorded under another event", async () => {
+    const s = setup({ known: true });
+    const onPaid = vi.fn(async () => {});
+    await processNotification(input(), { ...s.deps, onPaid });
+    expect(onPaid).not.toHaveBeenCalled();
+  });
+  it("does not email when recording failed or the order is a refund", async () => {
+    const failed = setup({ recordError: "boom" });
+    const onPaid = vi.fn(async () => {});
+    await processNotification(input(), { ...failed.deps, onPaid });
+    const refund = setup({ order: { id: "ORD1", status: "refunded", status_detail: "refunded", external_reference: "link-1", transactions: { payments: [{ id: "PAY1" }] } } });
+    await processNotification(input(), { ...refund.deps, onPaid });
+    expect(onPaid).not.toHaveBeenCalled();
+  });
+  it("still answers 200 when the email step throws", async () => {
+    const s = setup();
+    const out = await processNotification(input(), { ...s.deps, onPaid: async () => { throw new Error("mail down"); } });
+    expect(out).toEqual({ status: 200, outcome: "paid" });
   });
   it("does nothing for a duplicate event", async () => {
     const s = setup({ begin: false });
