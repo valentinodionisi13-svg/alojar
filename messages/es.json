@@ -13,7 +13,50 @@
     "title": "{brand}",
     "tagline": "Plataforma en construcción.",
     "welcome": "Hola",
-    "propertiesCount": "{count, plural, =0 {Todavía no cargaste complejos.} one {Tenés 1 complejo.} other {Tenés # complejos.}}"
+    "propertiesCount": "{count, plural, =0 {Todavía no cargaste complejos.} one {Tenés 1 complejo.} other {Tenés # complejos.}}",
+    "subtitle": "Lo importante de tu alojamiento, en un solo lugar.",
+    "steps": {
+      "title": "Primeros pasos",
+      "intro": "Seguí estos pasos y tu página queda lista para recibir reservas.",
+      "property": {
+        "title": "Creá tu complejo",
+        "hint": "Es el lugar donde están tus alojamientos: nombre, dirección y moneda.",
+        "action": "Crear complejo"
+      },
+      "accommodations": {
+        "title": "Cargá tus alojamientos",
+        "hint": "Cabañas, habitaciones o departamentos. Si tenés varios iguales, se cargan juntos.",
+        "action": "Agregar alojamiento"
+      },
+      "photos": {
+        "title": "Subí las fotos",
+        "hint": "Las fotos son lo que más convence a quien quiere reservar.",
+        "action": "Subir fotos"
+      },
+      "prices": {
+        "title": "Definí los precios",
+        "hint": "El precio por noche de cada tipo de alojamiento.",
+        "action": "Cargar precios"
+      },
+      "payments": {
+        "title": "Elegí cómo cobrar",
+        "hint": "Transferencia o Mercado Pago, con seña o pago total.",
+        "action": "Configurar cobros"
+      },
+      "publish": {
+        "title": "Publicá tu sitio web",
+        "hint": "Cuando lo publiques, tus huéspedes ya pueden reservar.",
+        "action": "Publicar sitio"
+      }
+    },
+    "today": {
+      "title": "Hoy",
+      "arrivals": "Llegan hoy",
+      "departures": "Se van hoy",
+      "staying": "Alojados ahora",
+      "pending": "Esperan el pago",
+      "calendar": "Ver calendario"
+    }
   },
   "auth": {
     "fields": {
