@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { buttonClass } from "@/components/ui/button";
 import { getMemberContext } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
-import { todayIn } from "@/modules/accommodations";
+import { addDays, formatDay, parseRange, todayIn } from "@/modules/accommodations";
 
 type StepKey = "property" | "accommodations" | "photos" | "prices" | "payments" | "publish";
 type Step = { key: StepKey; href: string; done: boolean };
@@ -86,32 +86,72 @@ export async function HomeScreen() {
   const doneCount = steps.filter((s) => s.done).length;
   const next = steps.find((s) => !s.done);
 
-  // ---- Today ----
-  let today: { arrivals: number; departures: number; staying: number; pending: number } | null = null;
+  // ---- Today, the week ahead and what needs attention ----
+  type Row = {
+    id: string; code: string; status: string; check_in: string; check_out: string; hold_expires_at: string | null;
+    guests: { full_name: string } | null; unit_types: { name: string } | null; units: { name: string } | null;
+  };
+  type Overview = {
+    day: string; timezone: string;
+    tiles: { key: "arrivals" | "departures" | "staying" | "pending"; value: number }[];
+    week: { day: string; occupied: number; arrivals: number; departures: number }[];
+    totalUnits: number;
+    arrivals: Row[]; departures: Row[]; pending: Row[];
+  };
+  let overview: Overview | null = null;
   if (can("bookings.view") && properties?.length) {
-    const day = todayIn(properties[0].timezone);
-    const count = async (build: (q: ReturnType<typeof base>) => unknown) => {
-      const result = (await build(base())) as { count: number | null };
-      return result.count ?? 0;
+    const timezone = properties[0].timezone;
+    const day = todayIn(timezone);
+    const weekEnd = addDays(day, 7);
+    const columns = "id, code, status, check_in, check_out, hold_expires_at, guests(full_name), unit_types(name), units(name)";
+    const count = (status: string, extra?: (q: any) => any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+      const q = supabase.from("bookings").select("id", { count: "exact", head: true }).eq("status", status);
+      return (extra ? extra(q) : q) as PromiseLike<{ count: number | null }>;
     };
-    const base = () => supabase.from("bookings").select("id", { count: "exact", head: true });
-    const [arrivals, departures, staying, pending] = await Promise.all([
-      count((q) => q.eq("status", "confirmed").eq("check_in", day)),
-      count((q) => q.eq("status", "checked_in").eq("check_out", day)),
-      count((q) => q.eq("status", "checked_in")),
-      count((q) => q.eq("status", "pending_payment")),
+    const [arrivalsToday, departuresToday, staying, pendingCount, unitsTotal, occupancy, upcoming, pending] = await Promise.all([
+      count("confirmed", (q) => q.eq("check_in", day)),
+      count("checked_in", (q) => q.eq("check_out", day)),
+      count("checked_in"),
+      count("pending_payment"),
+      supabase.from("units").select("id", { count: "exact", head: true }).eq("status", "active").is("archived_at", null),
+      supabase.from("unit_occupancy").select("unit_id, stay").eq("active", true).eq("kind", "booking").overlaps("stay", `[${day},${weekEnd})`),
+      supabase.from("bookings").select(columns).in("status", ["confirmed", "checked_in", "pending_payment"])
+        .or(`and(check_in.gte.${day},check_in.lt.${weekEnd}),and(check_out.gte.${day},check_out.lt.${weekEnd})`)
+        .order("check_in").limit(80),
+      supabase.from("bookings").select(columns).eq("status", "pending_payment").order("hold_expires_at").limit(5),
     ]);
-    today = { arrivals, departures, staying, pending };
+    const rows = (upcoming.data ?? []) as unknown as Row[];
+    const spans = (occupancy.data ?? []).flatMap((o) => {
+      const span = parseRange(o.stay as string);
+      return span ? [{ unitId: o.unit_id as string, span }] : [];
+    });
+    const week = Array.from({ length: 7 }, (_, i) => {
+      const d = addDays(day, i);
+      return {
+        day: d,
+        occupied: new Set(spans.filter((x) => x.span.from <= d && d < x.span.to).map((x) => x.unitId)).size,
+        arrivals: rows.filter((r) => r.check_in === d && r.status !== "checked_in").length,
+        departures: rows.filter((r) => r.check_out === d && r.status !== "pending_payment").length,
+      };
+    });
+    overview = {
+      day, timezone,
+      tiles: [
+        { key: "arrivals", value: arrivalsToday.count ?? 0 },
+        { key: "departures", value: departuresToday.count ?? 0 },
+        { key: "staying", value: staying.count ?? 0 },
+        { key: "pending", value: pendingCount.count ?? 0 },
+      ],
+      week,
+      totalUnits: unitsTotal.count ?? 0,
+      arrivals: rows.filter((r) => r.check_in >= day && r.check_in < weekEnd && r.status !== "checked_in").slice(0, 6),
+      departures: rows.filter((r) => r.check_out >= day && r.check_out < weekEnd && r.status !== "pending_payment").slice(0, 6),
+      pending: (pending.data ?? []) as unknown as Row[],
+    };
   }
-
-  const tiles = today
-    ? [
-        { key: "arrivals", value: today.arrivals },
-        { key: "departures", value: today.departures },
-        { key: "staying", value: today.staying },
-        { key: "pending", value: today.pending },
-      ]
-    : [];
+  const holdFormat = overview
+    ? new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short", timeZone: overview.timezone })
+    : null;
 
   return (
     <div className="flex flex-col gap-8">
@@ -157,21 +197,104 @@ export async function HomeScreen() {
         </section>
       ) : null}
 
-      {today ? (
-        <section aria-labelledby="today" className="flex flex-col gap-3">
-          <h2 id="today" className="text-xl font-semibold tracking-tight">{t("today.title")}</h2>
-          <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {tiles.map((tile) => (
-              <li key={tile.key} className="glass flex flex-col gap-1 rounded-[22px] p-5">
-                <span className="text-[34px] font-semibold leading-none tracking-tight">{tile.value}</span>
-                <span className="text-[14px] text-muted">{t(`today.${tile.key}`)}</span>
-              </li>
+      {overview ? (
+        <>
+          <section aria-labelledby="today" className="flex flex-col gap-3">
+            <h2 id="today" className="text-xl font-semibold tracking-tight">{t("today.title")}</h2>
+            <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              {overview.tiles.map((tile) => (
+                <li key={tile.key} className="glass flex flex-col gap-1 rounded-[22px] p-5">
+                  <span className="text-[34px] font-semibold leading-none tracking-tight">{tile.value}</span>
+                  <span className="text-[14px] text-muted">{t(`today.${tile.key}`)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section aria-labelledby="week" className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 id="week" className="text-xl font-semibold tracking-tight">{t("week.title")}</h2>
+              <Link href="/calendario" className={buttonClass("secondary")}>{t("week.open")}</Link>
+            </div>
+            <ul className="grid grid-cols-4 gap-2 md:grid-cols-7">
+              {overview.week.map((d) => {
+                const isToday = d.day === overview.day;
+                const share = overview.totalUnits ? Math.min(100, Math.round((d.occupied / overview.totalUnits) * 100)) : 0;
+                return (
+                  <li key={d.day} className={`flex flex-col gap-2 rounded-[20px] p-3 ${isToday ? "glass ring-2 ring-accent" : "glass-soft"}`}>
+                    <span className="flex flex-col leading-tight">
+                      <span className="text-[12px] capitalize text-muted">{isToday ? t("week.today") : formatDay(d.day, { weekday: "short" })}</span>
+                      <span className="text-xl font-semibold">{formatDay(d.day, { day: "numeric" })}</span>
+                    </span>
+                    <span className="h-1.5 overflow-hidden rounded-full bg-line" role="img" aria-label={t("week.occupancy", { occupied: d.occupied, total: overview.totalUnits })}>
+                      <span className="block h-full rounded-full bg-accent" style={{ width: `${share}%` }} />
+                    </span>
+                    <span className="text-[12px] text-muted">{t("week.occupancy", { occupied: d.occupied, total: overview.totalUnits })}</span>
+                    <span className="flex gap-2 text-[12px] text-foreground-soft">
+                      <span title={t("week.arrivals")}>↓ {d.arrivals}</span>
+                      <span title={t("week.departures")}>↑ {d.departures}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="text-[13px] text-muted">{t("week.legend")}</p>
+          </section>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            {([["arrivals", overview.arrivals, "check_in"], ["departures", overview.departures, "check_out"]] as const).map(([key, list, field]) => (
+              <section key={key} aria-labelledby={`up-${key}`} className="glass flex flex-col gap-3 rounded-[28px] p-5 md:p-6">
+                <h2 id={`up-${key}`} className="text-lg font-semibold tracking-tight">{t(`upcoming.${key}`)}</h2>
+                {list.length === 0 ? (
+                  <p className="text-[15px] text-muted">{t(`upcoming.${key}Empty`)}</p>
+                ) : (
+                  <ul className="flex flex-col">
+                    {list.map((r) => (
+                      <li key={`${key}-${r.id}`}>
+                        <Link href={`/reservas/${r.id}`} className="flex items-center justify-between gap-3 rounded-2xl px-2 py-2.5 hover:bg-glass-hover">
+                          <span className="flex min-w-0 flex-col">
+                            <span className="truncate font-medium">{r.guests?.full_name ?? r.code}</span>
+                            <span className="truncate text-[13px] text-muted">{[r.unit_types?.name, r.units?.name].filter(Boolean).join(" · ")}</span>
+                          </span>
+                          <span className="flex shrink-0 flex-col items-end">
+                            <span className="text-[14px] font-medium capitalize">{r[field] === overview.day ? t("week.today") : formatDay(r[field], { weekday: "short", day: "numeric", month: "short" })}</span>
+                            {r.status === "pending_payment" ? <span className="rounded-full bg-warning-tint px-2 py-0.5 text-[12px] text-warning">{t("upcoming.unpaid")}</span> : null}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
             ))}
-          </ul>
-          <div>
-            <Link href="/calendario" className={buttonClass("secondary")}>{t("today.calendar")}</Link>
           </div>
-        </section>
+
+          {overview.pending.length > 0 ? (
+            <section aria-labelledby="attention" className="glass flex flex-col gap-3 rounded-[28px] p-5 md:p-6">
+              <div className="flex flex-col gap-1">
+                <h2 id="attention" className="text-lg font-semibold tracking-tight">{t("attention.title")}</h2>
+                <p className="text-[14px] text-muted">{t("attention.hint")}</p>
+              </div>
+              <ul className="flex flex-col">
+                {overview.pending.map((r) => (
+                  <li key={r.id}>
+                    <Link href={`/reservas/${r.id}`} className="flex items-center justify-between gap-3 rounded-2xl px-2 py-2.5 hover:bg-glass-hover">
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate font-medium">{r.guests?.full_name ?? r.code}</span>
+                        <span className="truncate text-[13px] text-muted">
+                          {[r.unit_types?.name, `${formatDay(r.check_in)} – ${formatDay(r.check_out)}`].filter(Boolean).join(" · ")}
+                        </span>
+                      </span>
+                      {r.hold_expires_at && holdFormat ? (
+                        <span className="shrink-0 text-[13px] text-warning">{t("attention.expires", { when: holdFormat.format(new Date(r.hold_expires_at)) })}</span>
+                      ) : null}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </>
       ) : null}
     </div>
   );

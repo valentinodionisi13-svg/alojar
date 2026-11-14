@@ -7,12 +7,12 @@ import { buttonClass } from "@/components/ui/button";
 import { getMemberContext, type MemberContext } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
 import { deleteSeason, releaseBlock, setUnitArchived } from "./actions";
-import { columnsInWeek, freePerDay, mondayOf, parseRange, weekDays } from "./calendar";
+import { columnsInRange, freePerDay, monthDays, monthStart, mondayOf, parseRange, shiftMonth, weekDays } from "./calendar";
 import { formatDay, formatMoney, minorToInput, todayIn } from "./format";
 import { AddUnitForm, BaseRateForm, BlockForm, EditUnitTypeForm, NewUnitTypeForm, QuotaForm, SeasonForm, type BlockTarget } from "./forms";
 import { addDays } from "./schemas";
 
-type Search = Promise<{ propiedad?: string; semana?: string }>;
+type Search = Promise<{ propiedad?: string; semana?: string; mes?: string; vista?: string }>;
 type Property = { id: string; name: string; currency: string; timezone: string };
 type UnitType = {
   id: string; property_id: string; name: string; description: string | null; kind: "individual" | "pooled";
@@ -301,16 +301,19 @@ export async function CalendarScreen({ searchParams }: { searchParams: Search })
   if (!property) return <div className="flex flex-col gap-6"><h1 className="text-[28px] font-semibold tracking-tight">{t("title")}</h1><NoProperties canManage={context.permissions.has("properties.manage")} /></div>;
 
   const today = todayIn(property.timezone);
-  const requested = search.semana && /^\d{4}-\d{2}-\d{2}$/.test(search.semana) ? search.semana : today;
-  const monday = mondayOf(Number.isNaN(Date.parse(requested)) ? today : requested);
-  const days = weekDays(monday);
-  const weekEnd = addDays(monday, 7);
+  const isMonth = search.vista === "mes";
+  const validDay = (value?: string) => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) ? value : null);
+  const monday = mondayOf(validDay(search.semana) ?? today);
+  const monthFirst = monthStart(validDay(search.mes ? `${search.mes}-01` : undefined) ?? today);
+  const days = isMonth ? monthDays(monthFirst) : weekDays(monday);
+  const first = days[0]!;
+  const rangeEnd = addDays(days.at(-1)!, 1);
 
   const supabase = await createClient();
   const [{ data: typeRows }, { data: unitRows }, { data: occRows }] = await Promise.all([
     supabase.from("unit_types").select("id, name, kind, sort_order").eq("property_id", property.id).eq("status", "active").is("archived_at", null).order("sort_order").order("name"),
     supabase.from("units").select("id, unit_type_id, name, sort_order").eq("property_id", property.id).eq("status", "active").is("archived_at", null).order("sort_order").order("name"),
-    supabase.from("unit_occupancy").select("id, unit_id, stay, kind, reason, booking_id").eq("property_id", property.id).eq("active", true).overlaps("stay", `[${monday},${weekEnd})`),
+    supabase.from("unit_occupancy").select("id, unit_id, stay, kind, reason, booking_id").eq("property_id", property.id).eq("active", true).overlaps("stay", `[${first},${rangeEnd})`),
   ]);
   const types = (typeRows ?? []) as Pick<UnitType, "id" | "name" | "kind">[];
   const units = (unitRows ?? []) as Unit[];
@@ -330,11 +333,17 @@ export async function CalendarScreen({ searchParams }: { searchParams: Search })
     else for (const u of units.filter((x) => x.unit_type_id === type.id)) targets.push({ value: `unit:${u.id}`, label: `${type.name} · ${u.name}`, pooled: false });
   }
 
-  const prev = addDays(monday, -7);
-  const next = addDays(monday, 7);
-  const link = (week: string) => `/calendario?propiedad=${property.id}&semana=${week}`;
-  const title = `${formatDay(days[0]!, { day: "numeric", month: "long" })} – ${formatDay(days[6]!, { day: "numeric", month: "long", year: "numeric" })}`;
-  const gridCols = "grid grid-cols-7";
+  const base = `/calendario?propiedad=${property.id}`;
+  const weekLink = (week: string) => `${base}&semana=${week}`;
+  const monthLink = (month: string) => `${base}&vista=mes&mes=${month.slice(0, 7)}`;
+  const prev = isMonth ? monthLink(shiftMonth(monthFirst, -1)) : weekLink(addDays(monday, -7));
+  const next = isMonth ? monthLink(shiftMonth(monthFirst, 1)) : weekLink(addDays(monday, 7));
+  const todayLink = isMonth ? monthLink(today) : weekLink(mondayOf(today));
+  const title = isMonth
+    ? formatDay(first, { month: "long", year: "numeric" })
+    : `${formatDay(days[0]!, { day: "numeric", month: "long" })} – ${formatDay(days[6]!, { day: "numeric", month: "long", year: "numeric" })}`;
+  const gridStyle = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` };
+  const labelWidth = "grid-cols-[8rem_1fr] md:grid-cols-[10rem_1fr]";
 
   return (
     <div className="flex flex-col gap-6">
@@ -342,15 +351,23 @@ export async function CalendarScreen({ searchParams }: { searchParams: Search })
         <h1 className="text-[28px] font-semibold tracking-tight">{t("title")}</h1>
         <p className="text-[15px] text-muted">{t("intro")}</p>
       </header>
-      <PropertyPicker properties={properties} current={property} path="/calendario" extra={`&semana=${monday}`} />
+      <PropertyPicker properties={properties} current={property} path="/calendario" extra={isMonth ? `&vista=mes&mes=${monthFirst.slice(0, 7)}` : `&semana=${monday}`} />
+
+      <div role="group" aria-label={t("view.label")} className="glass-soft flex w-fit gap-1 rounded-full p-1">
+        {([["semana", weekLink(mondayOf(today)), !isMonth], ["mes", monthLink(today), isMonth]] as const).map(([key, href, active]) => (
+          <Link key={key} href={href} aria-current={active ? "page" : undefined} className={`flex min-h-10 items-center rounded-full px-5 text-[15px] ${active ? "cta font-semibold" : "text-foreground-soft hover:bg-glass-hover"}`}>
+            {t(`view.${key}`)}
+          </Link>
+        ))}
+      </div>
 
       <div className="glass flex flex-col gap-4 rounded-panel p-4 md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold capitalize">{title}</h2>
           <div className="flex gap-2">
-            <Link href={link(prev)} className={buttonClass("secondary", "!px-4")} aria-label={t("prevWeek")}>‹</Link>
-            <Link href={link(mondayOf(today))} className={buttonClass("secondary")}>{t("today")}</Link>
-            <Link href={link(next)} className={buttonClass("secondary", "!px-4")} aria-label={t("nextWeek")}>›</Link>
+            <Link href={prev} className={buttonClass("secondary", "!px-4")} aria-label={t(isMonth ? "prevMonth" : "prevWeek")}>‹</Link>
+            <Link href={todayLink} className={buttonClass("secondary")}>{t("today")}</Link>
+            <Link href={next} className={buttonClass("secondary", "!px-4")} aria-label={t(isMonth ? "nextMonth" : "nextWeek")}>›</Link>
           </div>
         </div>
 
@@ -358,13 +375,13 @@ export async function CalendarScreen({ searchParams }: { searchParams: Search })
           <p className="glass-soft rounded-control p-4 text-[15px]">{t("noTypes")} <Link href="/alojamientos" className="underline">{t("goToAccommodations")}</Link></p>
         ) : (
           <div className="overflow-x-auto">
-            <div className="min-w-[44rem] flex flex-col gap-1">
-              <div className="grid grid-cols-[10rem_1fr] items-end gap-3">
+            <div className={`${isMonth ? "min-w-[64rem]" : "min-w-[44rem]"} flex flex-col gap-1`}>
+              <div className={`grid ${labelWidth} items-end gap-3`}>
                 <span />
-                <div className={gridCols}>
+                <div className="grid" style={gridStyle}>
                   {days.map((day) => (
                     <div key={day} className={`flex flex-col items-center py-1 text-[13px] ${day === today ? "font-semibold text-accent" : "text-muted"}`}>
-                      <span className="capitalize">{formatDay(day, { weekday: "short" })}</span>
+                      <span className="capitalize">{formatDay(day, { weekday: isMonth ? "narrow" : "short" })}</span>
                       <span className={day === today ? "grid size-7 place-items-center rounded-full bg-accent text-accent-contrast" : "grid size-7 place-items-center"}>{formatDay(day, { day: "numeric" })}</span>
                     </div>
                   ))}
@@ -376,9 +393,9 @@ export async function CalendarScreen({ searchParams }: { searchParams: Search })
                 if (type.kind === "pooled") {
                   const free = freePerDay(days, typeUnits.map((u) => u.id), occupancy.filter((o) => typeUnits.some((u) => u.id === o.unitId)));
                   return (
-                    <div key={type.id} className="grid grid-cols-[10rem_1fr] items-center gap-3 py-1">
+                    <div key={type.id} className={`grid ${labelWidth} items-center gap-3 py-1`}>
                       <div className="flex flex-col"><span className="truncate font-medium">{type.name}</span><span className="text-[12px] text-muted">{t("slotsTotal", { count: typeUnits.length })}</span></div>
-                      <div className={gridCols}>
+                      <div className="grid" style={gridStyle}>
                         {free.map((n, i) => (
                           <div key={days[i]} className="px-0.5">
                             <div className={`grid h-10 place-items-center rounded-full text-[14px] font-medium ${n === 0 ? "bg-danger-tint text-danger" : "glass-soft"}`} aria-label={t("freeSlots", { count: n })}>{n}</div>
@@ -389,15 +406,15 @@ export async function CalendarScreen({ searchParams }: { searchParams: Search })
                   );
                 }
                 return typeUnits.map((u) => (
-                  <div key={u.id} className="grid grid-cols-[10rem_1fr] items-center gap-3 py-1">
+                  <div key={u.id} className={`grid ${labelWidth} items-center gap-3 py-1`}>
                     <div className="flex flex-col"><span className="truncate font-medium">{u.name}</span><span className="truncate text-[12px] text-muted">{type.name}</span></div>
                     <div className="relative">
-                      <div className={`${gridCols} absolute inset-0`} aria-hidden>
+                      <div className="absolute inset-0 grid" style={gridStyle} aria-hidden>
                         {days.map((day) => <div key={day} className={`mx-0.5 rounded-full ${day === today ? "bg-accent/10" : "bg-glass-soft"}`} />)}
                       </div>
-                      <div className={`${gridCols} relative h-10 items-center`}>
+                      <div className="relative grid h-10 items-center" style={gridStyle}>
                         {occupancy.filter((o) => o.unitId === u.id).map((o) => {
-                          const cols = columnsInWeek(monday, o.span);
+                          const cols = columnsInRange(first, days.length, o.span);
                           if (!cols) return null;
                           const guest = o.bookingId ? guestOf.get(o.bookingId) : undefined;
                           const label = o.reason ?? guest ?? (o.kind === "block" ? t("blocked") : t("booked"));

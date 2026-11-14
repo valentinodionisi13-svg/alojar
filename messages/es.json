@@ -54,8 +54,28 @@
       "arrivals": "Llegan hoy",
       "departures": "Se van hoy",
       "staying": "Alojados ahora",
-      "pending": "Esperan el pago",
-      "calendar": "Ver calendario"
+      "pending": "Esperan el pago"
+    },
+    "week": {
+      "title": "Esta semana",
+      "open": "Abrir calendario",
+      "today": "Hoy",
+      "occupancy": "{occupied} de {total} ocupadas",
+      "arrivals": "Llegadas",
+      "departures": "Salidas",
+      "legend": "↓ llegadas · ↑ salidas"
+    },
+    "upcoming": {
+      "arrivals": "Próximas llegadas",
+      "arrivalsEmpty": "No hay llegadas en los próximos 7 días.",
+      "departures": "Próximas salidas",
+      "departuresEmpty": "No hay salidas en los próximos 7 días.",
+      "unpaid": "Sin pagar"
+    },
+    "attention": {
+      "title": "Esperan el pago",
+      "hint": "Si no pagan a tiempo, las fechas se liberan solas.",
+      "expires": "Vence {when}"
     }
   },
   "auth": {
@@ -455,7 +475,7 @@
   },
   "calendar": {
     "title": "Calendario",
-    "intro": "La semana de cada unidad. Las barras son fechas bloqueadas.",
+    "intro": "Qué unidad está ocupada o bloqueada cada día, por semana o por mes.",
     "prevWeek": "Semana anterior",
     "nextWeek": "Semana siguiente",
     "today": "Hoy",
@@ -481,6 +501,13 @@
       "reasonHint": "Por ejemplo: pintura o uso familiar.",
       "submit": "Bloquear",
       "created": "Fechas bloqueadas."
+    },
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "view": {
+      "label": "Vista del calendario",
+      "semana": "Semana",
+      "mes": "Mes"
     }
   },
   "bookings": {

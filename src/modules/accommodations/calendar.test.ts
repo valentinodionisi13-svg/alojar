@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columnsInWeek, freePerDay, mondayOf, parseRange, weekDays } from "./calendar";
+import { columnsInRange, columnsInWeek, freePerDay, monthDays, monthStart, mondayOf, parseRange, shiftMonth, weekDays } from "./calendar";
 
 describe("week helpers", () => {
   it("finds the Monday of any day, Sunday included", () => {
@@ -40,5 +40,25 @@ describe("parseRange and freePerDay", () => {
       { unitId: "b", span: { from: "2027-01-11", to: "2027-01-13" } },
     ]);
     expect(free).toEqual([2, 1, 2]);
+  });
+});
+
+describe("month helpers", () => {
+  it("finds the first day and moves between months, years included", () => {
+    expect(monthStart("2027-02-17")).toBe("2027-02-01");
+    expect(shiftMonth("2027-12-15", 1)).toBe("2028-01-01");
+    expect(shiftMonth("2027-01-31", -1)).toBe("2026-12-01");
+  });
+  it("lists the right number of days, leap years included", () => {
+    expect(monthDays("2027-01-01")).toHaveLength(31);
+    expect(monthDays("2027-02-01")).toHaveLength(28);
+    expect(monthDays("2028-02-01")).toHaveLength(29);
+    expect(monthDays("2027-04-01").at(-1)).toBe("2027-04-30");
+  });
+  it("places and clips stays inside a month", () => {
+    expect(columnsInRange("2027-02-01", 28, { from: "2027-02-10", to: "2027-02-13" })).toEqual({ start: 10, end: 13, cutBefore: false, cutAfter: false });
+    expect(columnsInRange("2027-02-01", 28, { from: "2027-01-28", to: "2027-02-03" })).toEqual({ start: 1, end: 3, cutBefore: true, cutAfter: false });
+    expect(columnsInRange("2027-02-01", 28, { from: "2027-02-27", to: "2027-03-05" })).toEqual({ start: 27, end: 29, cutBefore: false, cutAfter: true });
+    expect(columnsInRange("2027-02-01", 28, { from: "2027-03-01", to: "2027-03-04" })).toBeNull();
   });
 });
