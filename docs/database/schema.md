@@ -18,7 +18,7 @@ Tests: `supabase/tests/` (`npm run test:db`).
 
 | Domain | Tables |
 | --- | --- |
-| Platform | `plans`, `plan_features`, `platform_owner` |
+| Platform | `plans`, `plan_features`, `platform_owner`, `platform_organization_notes` (owner-only private notes, ADR 0022) |
 | Organizations and billing | `organizations`, `subscriptions`, `subscription_payments` |
 | Access | `profiles` (with a copy of the account email, written only by a trigger on `auth.users`), `permissions`, `roles`, `role_permissions`, `memberships`, `membership_permissions`, `invitations` |
 | Properties | `properties`, `property_access` |

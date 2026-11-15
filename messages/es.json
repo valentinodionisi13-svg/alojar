@@ -246,6 +246,7 @@
   },
   "platform": {
     "nav": {
+      "dashboard": "Resumen",
       "organizations": "Organizaciones",
       "plans": "Planes",
       "audit": "Auditoría",
@@ -294,8 +295,60 @@
         "inviteEmail": "Email del propietario",
         "inviteSubmit": "Crear enlace",
         "linkTitle": "Enlace creado",
-        "linkIntro": "Copiá este enlace y enviáselo. Por seguridad no se vuelve a mostrar. Vence en 7 días y solo sirve con ese email."
-      }
+        "linkIntro": "Copiá este enlace y enviáselo. Por seguridad no se vuelve a mostrar. Vence en 7 días y solo sirve con ese email.",
+        "unitsLabel": "Unidades",
+        "sites": "Sitios publicados",
+        "bookings": "Reservas (30 días)",
+        "lastActivity": "Última actividad",
+        "noActivity": "Sin actividad todavía",
+        "payments": {
+          "title": "Pagos del plan mensual",
+          "state": "Estado",
+          "paidUntil": "Pagado hasta",
+          "lastPayment": "Último pago",
+          "none": "Sin pagos cargados",
+          "price": "Plan: {plan}, {price} por mes",
+          "record": "Cargar un pago",
+          "recordHint": "Cargá el pago cuando el cliente te transfiera o te pague. La fecha de «pagado hasta» se corre un mes. Te pedimos el código una vez y vale por media hora, así podés cargar varios pagos seguidos.",
+          "amount": "Monto en pesos",
+          "amountHint": "Solo números, sin centavos.",
+          "paidAt": "Fecha en que pagó",
+          "method": "Cómo pagó",
+          "methods": {
+            "transfer": "Transferencia",
+            "cash": "Efectivo",
+            "mercadopago": "Mercado Pago",
+            "other": "Otro"
+          },
+          "submit": "Guardar pago",
+          "history": "Historial",
+          "historyEmpty": "Todavía no hay pagos.",
+          "reverse": "Anular",
+          "reverseHint": "Se anula el pago y la fecha de «pagado hasta» vuelve un mes atrás. El pago queda en el historial, marcado como anulado. Para anular siempre te pedimos el código.",
+          "reverseConfirm": "Sí, anular el pago",
+          "reversed": "Anulado el {date}"
+        },
+        "notes": {
+          "title": "Notas privadas",
+          "hint": "Solo las ves vos. Sirven para anotar el trato: alta pagada, descuento, quién lo trajo. Te pedimos el código una vez y vale por media hora.",
+          "placeholder": "Ej.: alta de 250.000 pagada, viene de mi tío.",
+          "save": "Guardar notas",
+          "saved": "Notas guardadas."
+        }
+      },
+      "payment": {
+        "paid": "Al día",
+        "overdue": "Vencido",
+        "unpaid": "Sin pago",
+        "trial": "En prueba",
+        "inactive": "Inactiva"
+      },
+      "perMonth": "{price} por mes",
+      "paidUntil": "Pagado hasta el {date}",
+      "overdueSince": "Venció el {date}",
+      "noPayment": "Todavía no cargaste ningún pago",
+      "usageLine": "{properties} de {propertiesMax} complejos · {units} unidades · {users} usuarios",
+      "usageLineUnlimited": "{properties} complejos · {units} unidades · {users} usuarios"
     },
     "plans": {
       "title": "Planes",
@@ -328,7 +381,38 @@
       "planRequired": "Elegí un plan.",
       "slugTaken": "Ya existe una organización con ese nombre. Probá con otro.",
       "contactLong": "Es demasiado largo.",
-      "notFound": "No encontramos esa organización."
+      "notFound": "No encontramos esa organización.",
+      "amountInvalid": "Ingresá el monto en pesos, solo números.",
+      "dateInvalid": "Elegí una fecha que no sea futura.",
+      "methodInvalid": "Elegí cómo pagó.",
+      "notesLong": "Es demasiado largo."
+    },
+    "dashboard": {
+      "title": "Resumen",
+      "intro": "Cómo viene el negocio, de un vistazo. Son solo números: no ves datos de huéspedes ni de reservas de tus clientes.",
+      "money": "Plata",
+      "expected": "A cobrar por mes",
+      "expectedHint": "Suma de los planes de las organizaciones activas.",
+      "collected": "Cobrado en los últimos 30 días",
+      "collectedHint": "Lo que cargaste como pagos.",
+      "billing": "Estado de los pagos",
+      "paid": "Al día",
+      "overdue": "Vencidos",
+      "unpaid": "Sin pago cargado",
+      "trial": "En prueba",
+      "usage": "Uso de la plataforma",
+      "organizations": "Organizaciones activas",
+      "properties": "Complejos",
+      "units": "Unidades",
+      "users": "Usuarios activos",
+      "sites": "Sitios publicados",
+      "bookings": "Reservas en los últimos 30 días",
+      "attention": "Para revisar",
+      "attentionIntro": "Organizaciones con el pago vencido o sin ningún pago cargado.",
+      "attentionEmpty": "No hay nada pendiente. Todas están al día o en prueba.",
+      "seeAll": "Ver todas las organizaciones",
+      "suspendedCount": "{count, plural, one {# suspendida} other {# suspendidas}}",
+      "deactivatedCount": "{count, plural, one {# desactivada} other {# desactivadas}}"
     }
   },
   "accommodations": {

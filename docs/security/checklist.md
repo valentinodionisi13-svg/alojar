@@ -15,6 +15,10 @@ Each control names the test that proves it. A control without a test is not done
 | No impersonation | policies | `phase1_core.sql` "platform: owner cannot read tenant…" |
 | Suspension = read-only; deactivation = no access | `org_is_writable`, `current_org_id` | `phase1_core.sql` "suspension: …", "deactivation: …" |
 | Plan limits from data | triggers | `phase1_core.sql` "plan limits: …" |
+| Platform dashboard: counters only, owner-only, payments need a recent MFA check | `platform_dashboard`, `platform_organizations_overview`, `platform_record_payment` | `phase6_platform_dashboard.sql` "dashboard: …", "payments: …", "overview: …" |
+| Recording payments and saving notes need a code from the last 30 minutes; reversing one asks every time | `require_fresh_mfa` (30 min), `require_strict_mfa` (1 min) | `phase6_platform_dashboard.sql` "fresh code: …" |
+| Payments are corrected only with a reversing entry | `platform_reverse_payment`, `reverses_id` | `phase6_platform_dashboard.sql` "reversal: …" |
+| Owner's private notes never reach organization owners | `platform_organization_notes` | `phase6_platform_dashboard.sql` "notes: …" |
 | Invitation tokens hashed, single use, email-bound | `accept_invitation` | `phase1_core.sql` "invitations: …" |
 | Audit trail, append-only, no personal data | triggers | `phase1_core.sql` "audit: …" |
 | Area isolation by host | `src/lib/hosts.ts`, `src/proxy.ts` | `src/lib/hosts.test.ts` |

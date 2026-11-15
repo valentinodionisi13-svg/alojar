@@ -24,5 +24,33 @@ export const inviteOwnerSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email({ error: "invalidEmail" })),
 });
 
+export const paymentMethods = ["transfer", "cash", "mercadopago", "other"] as const;
+
+/** Whole pesos typed by the owner ("50000" or "50.000") become minor units; decimals are not accepted. */
+const pesos = z
+  .string().trim()
+  .transform((v) => v.replace(/[.\s]/g, ""))
+  .pipe(z.string().regex(/^[1-9]\d{0,9}$/, { error: "amountInvalid" }))
+  .transform((v) => Number(v) * 100);
+
+export const recordPaymentSchema = z.object({
+  organizationId: z.uuid(),
+  amountMinor: pesos,
+  paidAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: "dateInvalid" }),
+  method: z.enum(paymentMethods, { error: "methodInvalid" }),
+});
+
+export const reversePaymentSchema = z.object({
+  organizationId: z.uuid(),
+  paymentId: z.uuid(),
+});
+
+export const saveNotesSchema = z.object({
+  organizationId: z.uuid(),
+  notes: z.string().trim().max(2000, { error: "notesLong" }).transform((v) => (v === "" ? null : v)),
+});
+
+export type PaymentFormState = { error?: string; fieldErrors?: Partial<Record<"amount" | "paidAt" | "method", string>> };
+export type NotesFormState = { error?: string; saved?: boolean };
 export type OrgFormState = { error?: string; fieldErrors?: Partial<Record<"name" | "planCode" | "contactName" | "contactEmail", string>> };
 export type InviteOwnerState = { error?: string; fieldErrors?: { email?: string }; link?: string };

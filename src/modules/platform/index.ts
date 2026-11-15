@@ -1,1 +1,1 @@
-export { AuditScreen, NewOrganizationScreen, OrganizationDetailScreen, OrganizationsScreen, PlansScreen } from "./screens";
+export { AuditScreen, DashboardScreen, NewOrganizationScreen, OrganizationDetailScreen, OrganizationsScreen, PlansScreen } from "./screens";

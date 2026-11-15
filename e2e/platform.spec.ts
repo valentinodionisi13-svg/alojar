@@ -15,7 +15,9 @@ test("the platform owner enrolls MFA and reaches the admin panel", async ({ page
   await page.getByLabel("Código de 6 dígitos").fill(totp(secret));
   await page.getByRole("button", { name: "Activar verificación" }).click();
 
-  await expect(page).toHaveURL(`${ADMIN}/organizaciones`);
+  await expect(page).toHaveURL(`${ADMIN}/`);
+  await expect(page.getByRole("heading", { name: "Resumen" })).toBeVisible();
+  await page.goto(`${ADMIN}/organizaciones`);
   await expect(page.getByRole("heading", { name: "Organizaciones" })).toBeVisible();
   await expect(page.getByText("E2E Organización A")).toBeVisible();
   await page.context().storageState({ path: "test-results/platform-state.json" });

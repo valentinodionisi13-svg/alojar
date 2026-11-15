@@ -12,6 +12,7 @@ export default async function PlatformLayout({ children }: { children: ReactNode
   await requirePlatformOwner();
   const t = await getTranslations("platform.nav");
   const items: NavItem[] = [
+    { href: "/", label: t("dashboard"), icon: "home" },
     { href: "/organizaciones", label: t("organizations"), icon: "properties" },
     { href: "/planes", label: t("plans"), icon: "collections" },
     { href: "/auditoria", label: t("audit"), icon: "bookings" },
