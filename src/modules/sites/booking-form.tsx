@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { createGuestBooking } from "./booking-actions";
 import type { BookingState } from "./booking-schemas";
+import { TurnstileWidget } from "./turnstile-widget";
 
 type Props = {
   unitTypeId: string;
@@ -125,6 +126,7 @@ export function BookingForm({ unitTypeId, checkIn, checkOut, guests, methods, du
         {fe.method ? <p className="text-base font-semibold text-red-800">{fe.method}</p> : null}
       </fieldset>
 
+      <TurnstileWidget resetKey={state} />
       <p className="text-xl font-semibold">{t("payNow", { amount: dueNow })}</p>
       <button type="submit" disabled={pending} style={{ color: "var(--on-main)" }} className={primary}>{pending ? t("sending") : t("submit")}</button>
     </form>

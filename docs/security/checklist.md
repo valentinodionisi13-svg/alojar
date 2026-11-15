@@ -28,6 +28,7 @@ Each control names the test that proves it. A control without a test is not done
 | Guest functions return only public data; held bookings limited per phone and per organization | `site_*` functions | `phase5_public_sites.sql` |
 | Public checkout: amount from the booking, token never leaves the server, service role in one file | `checkout-server.ts`, `checkout_*` functions | `phase5_checkout.sql`, `checkout.test.ts` |
 | Browser hardening headers on every response (HSTS, nosniff, no framing, referrer, permissions, COOP) | `next.config.ts` `securityHeaders` | checked with `curl -I` on a production build |
+| Bot check on guest booking and lookup (fails closed when on) | `src/lib/turnstile.ts`, ADR 0023 | `turnstile.test.ts` |
 | Permission catalog in sync with database | `src/modules/access` | `permissions.test.ts` |
 
 ## Pending before real customers

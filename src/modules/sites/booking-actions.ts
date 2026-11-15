@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { escapeHtml, sendEmail } from "@/lib/email";
 import { logger } from "@/lib/logger";
 import { createPublicClient } from "@/lib/supabase/public";
+import { verifyTurnstile } from "@/lib/turnstile";
 import { formatDay, formatMoney } from "@/modules/accommodations";
 import { guestBookingSchema, type BookingState } from "./booking-schemas";
 import { startMercadoPagoCheckout } from "./checkout-server";
@@ -43,8 +44,11 @@ function formatDeadline(iso: string, timezone: string): string {
  */
 export async function createGuestBooking(_prev: BookingState, formData: FormData): Promise<BookingState> {
   const t = await getTranslations("publicSite.booking.errors");
-  const subdomain = subdomainFromHost((await headers()).get("host"));
+  const requestHeaders = await headers();
+  const subdomain = subdomainFromHost(requestHeaders.get("host"));
   if (!subdomain) return { error: t("site_not_found") };
+  const human = await verifyTurnstile(formData.get("cf-turnstile-response")?.toString(), requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null);
+  if (!human) return { error: t("robot_check") };
 
   const parsed = guestBookingSchema.safeParse({
     unitTypeId: formData.get("tipo"),

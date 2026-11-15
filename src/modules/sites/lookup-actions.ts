@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { logger } from "@/lib/logger";
 import { createPublicClient } from "@/lib/supabase/public";
+import { verifyTurnstile } from "@/lib/turnstile";
 import { formatDay, formatMoney } from "@/modules/accommodations";
 import { lookupSchema, type LookupState } from "./lookup-schemas";
 import { loadSite } from "./public-data";
@@ -17,8 +18,11 @@ type Row = {
 /** A guest finds their booking by code and the last four phone digits. A wrong pair always gets the same answer. */
 export async function lookupBooking(_prev: LookupState, formData: FormData): Promise<LookupState> {
   const t = await getTranslations("publicSite.lookup.errors");
-  const subdomain = subdomainFromHost((await headers()).get("host"));
+  const requestHeaders = await headers();
+  const subdomain = subdomainFromHost(requestHeaders.get("host"));
   if (!subdomain) return { error: t("generic") };
+  const human = await verifyTurnstile(formData.get("cf-turnstile-response")?.toString(), requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null);
+  if (!human) return { error: t("robotCheck") };
 
   const typed = { code: formData.get("code")?.toString() ?? "", phone: formData.get("phone")?.toString() ?? "" };
   // Typed values come back so the form (which React clears after each action) keeps them on an error.

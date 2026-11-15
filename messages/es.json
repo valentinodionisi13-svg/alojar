@@ -1108,7 +1108,8 @@
         "unit_not_available": "Ese alojamiento no está disponible.",
         "no_rate": "Todavía no hay precio cargado para esas fechas. Escribinos por WhatsApp.",
         "min_nights": "La estadía mínima es de {n} noches.",
-        "checkout_failed": "No pudimos abrir Mercado Pago. No se cobró nada y tus fechas quedaron libres: probá de nuevo en un momento."
+        "checkout_failed": "No pudimos abrir Mercado Pago. No se cobró nada y tus fechas quedaron libres: probá de nuevo en un momento.",
+        "robot_check": "No pudimos comprobar que sos una persona. Esperá un momento a que termine la verificación y probá de nuevo."
       },
       "orderTitle": "Reserva en {property}",
       "goToPay": "Ir a pagar con Mercado Pago",
@@ -1154,7 +1155,8 @@
         "codeInvalid": "El código tiene 6 letras y números.",
         "phoneInvalid": "Escribí los 4 últimos números de tu teléfono.",
         "notFound": "No encontramos una reserva con esos datos. Revisá el código y el teléfono.",
-        "generic": "No pudimos buscar tu reserva. Probá de nuevo."
+        "generic": "No pudimos buscar tu reserva. Probá de nuevo.",
+        "robotCheck": "No pudimos comprobar que sos una persona. Esperá un momento a que termine la verificación y probá de nuevo."
       },
       "status": {
         "pending_payment": "Esperando el pago",

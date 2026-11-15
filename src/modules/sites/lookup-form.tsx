@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { lookupBooking } from "./lookup-actions";
 import type { LookupState } from "./lookup-schemas";
+import { TurnstileWidget } from "./turnstile-widget";
 
 const input = "min-h-12 w-full border border-black/25 bg-white px-3 text-lg text-neutral-900 [border-radius:calc(var(--radius)/2)] aria-[invalid=true]:border-red-700";
 
@@ -25,6 +26,7 @@ export function LookupForm() {
           <p className="text-base text-(--muted)">{t("phoneHint")}</p>
           {state.fieldErrors?.phone ? <p className="text-base font-semibold text-red-800">{state.fieldErrors.phone}</p> : null}
         </div>
+        <TurnstileWidget resetKey={state} />
         {state.error ? <p role="alert" className="text-lg font-semibold text-red-800">{state.error}</p> : null}
         <button type="submit" disabled={pending} style={{ color: "var(--on-main)" }} className="inline-flex min-h-14 w-full cursor-pointer items-center justify-center bg-(--main) px-6 text-lg font-semibold [border-radius:var(--radius)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--ink) disabled:opacity-60">
           {pending ? t("searching") : t("search")}
