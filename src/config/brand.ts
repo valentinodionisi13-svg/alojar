@@ -22,6 +22,10 @@ export const brand = {
     "app", "admin", "www", "api", "mail", "smtp", "ftp", "status", "docs",
     "help", "support", "blog", "static", "assets", "cdn", "auth", "login", "staging", "dev", "platform", "cuenta",
   ],
+  support: {
+    /** Lagunear support WhatsApp, digits only with country code (wa.me format). */
+    whatsapp: process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP ?? "5491178186735",
+  },
   email: {
     from: process.env.EMAIL_FROM ?? `no-reply@${rootDomain}`,
   },

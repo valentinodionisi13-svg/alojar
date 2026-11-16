@@ -1330,7 +1330,12 @@
         "empty": "Cuando tengas una reserva, acá vas a ver cómo contactar al alojamiento.",
         "whatsapp": "Escribir por WhatsApp",
         "site": "Ver el sitio del alojamiento",
-        "noContact": "Este alojamiento no cargó un WhatsApp todavía."
+        "noContact": "Este alojamiento no cargó un WhatsApp todavía.",
+        "generalTitle": "Consultas sobre Lagunear",
+        "generalIntro": "Para dudas sobre tu cuenta o sobre cómo funciona Lagunear, escribinos.",
+        "generalMessage": "Hola, tengo una consulta sobre mi cuenta de Lagunear.",
+        "whatsappSupport": "Escribir a Lagunear",
+        "bookingTitle": "Problemas con una reserva"
       }
     }
   }

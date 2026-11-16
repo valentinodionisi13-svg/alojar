@@ -210,37 +210,50 @@ export async function GuestProfileScreen() {
   );
 }
 
-/** Help starts as a direct line to the property, carrying the booking code. */
+/** Help: general questions go to Lagunear support; a booking problem goes to the property with its code. */
 export async function GuestHelpScreen() {
   const t = await getTranslations("guest.panel");
   const bookings = await listMyBookings();
   const details = await Promise.all(bookings.slice(0, 20).map((b) => getMyBooking(b.id)));
+  const support = brand.support.whatsapp;
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="flex max-w-3xl flex-col gap-8">
       <header className="flex flex-col gap-1">
         <h1 className="text-[28px] font-semibold tracking-tight">{t("help.title")}</h1>
-        <p className="text-[15px] text-muted">{t("help.intro")}</p>
       </header>
-      {details.length === 0 ? (
-        <div className="glass-soft rounded-panel p-6"><p className="font-medium">{t("help.empty")}</p></div>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {details.filter((d) => d !== null).map((d) => (
-            <li key={d.id} className="glass-soft flex flex-col gap-3 rounded-panel p-5">
-              <p className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-lg font-semibold">{d.property_name}</span>
-                <span className="text-[14px] text-muted">{t("bookings.code", { code: d.code })}</span>
-              </p>
-              <div className="flex flex-wrap gap-3">
-                {d.whatsapp ? (
-                  <a href={`https://wa.me/${d.whatsapp}?text=${encodeURIComponent(t("booking.whatsappMessage", { code: d.code, property: d.property_name }))}`} target="_blank" rel="noopener noreferrer" className={buttonClass("primary")}>{t("help.whatsapp")}</a>
-                ) : <p className="text-[14px] text-muted">{t("help.noContact")}</p>}
-                {d.subdomain ? <a href={siteUrl(d.subdomain)} className={buttonClass("secondary")}>{t("help.site")}</a> : null}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      {support ? (
+        <section aria-labelledby="general" className="glass-soft flex flex-col gap-3 rounded-panel p-5">
+          <h2 id="general" className="text-lg font-semibold">{t("help.generalTitle")}</h2>
+          <p className="text-[15px] text-muted">{t("help.generalIntro")}</p>
+          <div>
+            <a href={`https://wa.me/${support}?text=${encodeURIComponent(t("help.generalMessage"))}`} target="_blank" rel="noopener noreferrer" className={buttonClass("primary")}>{t("help.whatsappSupport")}</a>
+          </div>
+        </section>
+      ) : null}
+      <section aria-labelledby="reserva" className="flex flex-col gap-3">
+        <h2 id="reserva" className="text-lg font-semibold">{t("help.bookingTitle")}</h2>
+        <p className="text-[15px] text-muted">{t("help.intro")}</p>
+        {details.length === 0 ? (
+          <div className="glass-soft rounded-panel p-6"><p className="font-medium">{t("help.empty")}</p></div>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {details.filter((d) => d !== null).map((d) => (
+              <li key={d.id} className="glass-soft flex flex-col gap-3 rounded-panel p-5">
+                <p className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-lg font-semibold">{d.property_name}</span>
+                  <span className="text-[14px] text-muted">{t("bookings.code", { code: d.code })}</span>
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  {d.whatsapp ? (
+                    <a href={`https://wa.me/${d.whatsapp}?text=${encodeURIComponent(t("booking.whatsappMessage", { code: d.code, property: d.property_name }))}`} target="_blank" rel="noopener noreferrer" className={buttonClass("primary")}>{t("help.whatsapp")}</a>
+                  ) : <p className="text-[14px] text-muted">{t("help.noContact")}</p>}
+                  {d.subdomain ? <a href={siteUrl(d.subdomain)} className={buttonClass("secondary")}>{t("help.site")}</a> : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
