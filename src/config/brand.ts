@@ -14,11 +14,13 @@ export const brand = {
     app: `app.${rootDomain}`,
     /** Platform owner panel (Super Admin). */
     admin: `admin.${rootDomain}`,
+    /** Guest panel: one account for every property (ADR 0024). */
+    account: `cuenta.${rootDomain}`,
   },
   /** Subdomains no property website may claim. */
   reservedSubdomains: [
     "app", "admin", "www", "api", "mail", "smtp", "ftp", "status", "docs",
-    "help", "support", "blog", "static", "assets", "cdn", "auth", "login", "staging", "dev", "platform",
+    "help", "support", "blog", "static", "assets", "cdn", "auth", "login", "staging", "dev", "platform", "cuenta",
   ],
   email: {
     from: process.env.EMAIL_FROM ?? `no-reply@${rootDomain}`,

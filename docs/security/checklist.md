@@ -41,3 +41,7 @@ Each control names the test that proves it. A control without a test is not done
 - MFA on Supabase, Vercel, GitHub, domain registrar accounts.
 - Break-glass procedure for the platform owner (lost MFA, compromised account).
 - External security review. Terms of service and privacy policy reviewed by a lawyer.
+| Guest account: own row only, panel users and the platform owner cannot become guests, no direct inserts | `guest_accounts`, `create_guest_account` | `phase7_guest_accounts.sql` "account: …", "leak: …" |
+| Booking needs a verified guest account; guest data comes from the account, never from the request | `account_create_booking`, revoked `site_create_booking` | `phase7_guest_accounts.sql` "booking: …", `booking-schemas.test.ts` |
+| A guest sees only their own bookings; owners see only their organization's | `my_guest_bookings`, `my_guest_booking`, RLS | `phase7_guest_accounts.sql` "mine: …", "leak: …" |
+| Guest session cookie apart from the panel cookie; guest host gates every page but sign-in | `src/lib/supabase/cookies.ts`, `src/proxy.ts` | `cookies.test.ts`, `hosts.test.ts` |

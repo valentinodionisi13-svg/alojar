@@ -3,6 +3,8 @@ import { brand } from "@/config/brand";
 export type HostTarget =
   | { kind: "admin" }
   | { kind: "app" }
+  /** Guest panel (ADR 0024). */
+  | { kind: "account" }
   | { kind: "root" }
   /** Public website addressed by a platform subdomain or a customer domain. */
   | { kind: "site"; domain: string }
@@ -24,6 +26,7 @@ export function resolveHost(rawHost: string | null | undefined, config = brand):
 
   if (host === config.hosts.admin) return { kind: "admin" };
   if (host === config.hosts.app) return { kind: "app" };
+  if (host === config.hosts.account) return { kind: "account" };
   if (host === config.rootDomain || host === `www.${config.rootDomain}`) return { kind: "root" };
 
   const suffix = `.${config.rootDomain}`;
@@ -46,13 +49,14 @@ export function areaPrefix(target: HostTarget): string | null {
   switch (target.kind) {
     case "admin": return "/platform";
     case "app": return "/dashboard";
+    case "account": return "/guest";
     case "site": return `/sites/${target.domain}`;
     case "root": return "";
     default: return null;
   }
 }
 
-const INTERNAL_PREFIXES = ["/platform", "/dashboard", "/sites"];
+const INTERNAL_PREFIXES = ["/platform", "/dashboard", "/sites", "/guest"];
 
 export type RouteDecision =
   | { action: "rewrite"; pathname: string; target: HostTarget }

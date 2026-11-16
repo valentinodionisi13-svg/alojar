@@ -4,7 +4,8 @@ import { useActionState, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { createGuestBooking } from "./booking-actions";
 import type { BookingState } from "./booking-schemas";
-import { TurnstileWidget } from "./turnstile-widget";
+import { TurnstileWidget } from "@/components/turnstile-widget";
+import { brand } from "@/config/brand";
 
 type Props = {
   unitTypeId: string;
@@ -15,18 +16,11 @@ type Props = {
   dueNow: string;
 };
 
-const input = "min-h-12 w-full border border-black/25 bg-white px-3 text-lg text-neutral-900 [border-radius:calc(var(--radius)/2)] aria-[invalid=true]:border-red-700";
 const primary = "inline-flex min-h-14 w-full cursor-pointer items-center justify-center bg-(--main) px-6 text-lg font-semibold [border-radius:var(--radius)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--ink) disabled:opacity-60";
 
-function Row({ id, label, hint, error, children }: { id: string; label: string; hint?: string; error?: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-lg font-semibold">{label}</label>
-      {children}
-      {hint ? <p className="text-base text-(--muted)">{hint}</p> : null}
-      {error ? <p id={`${id}-error`} className="text-base font-semibold text-red-800">{error}</p> : null}
-    </div>
-  );
+/** Address of the guest panel, where the booking can be opened. */
+function accountBase(): string {
+  return `${brand.rootDomain.endsWith("localhost") ? "http" : "https"}://${brand.hosts.account}`;
 }
 
 function CopyAlias({ alias }: { alias: string }) {
@@ -83,11 +77,12 @@ function Done({ result }: { result: NonNullable<BookingState["result"]> }) {
           <p className="text-base text-(--muted)">{t("saveCode")}</p>
         </>
       ) : null}
+      <a href={`${accountBase()}/reservas/${result.bookingId}`} className="min-h-11 text-lg underline">{t("accountLink")}</a>
     </section>
   );
 }
 
-/** The guest's details and how they want to pay. Works without an account. */
+/** How the signed-in guest wants to pay. Their details come from their account, never from this form. */
 export function BookingForm({ unitTypeId, checkIn, checkOut, guests, methods, dueNow }: Props) {
   const t = useTranslations("publicSite.booking");
   const [state, action, pending] = useActionState<BookingState, FormData>(createGuestBooking, {});
@@ -101,16 +96,6 @@ export function BookingForm({ unitTypeId, checkIn, checkOut, guests, methods, du
       <input type="hidden" name="salida" value={checkOut} />
       <input type="hidden" name="personas" value={guests} />
       {state.error ? <p role="alert" className="bg-red-50 p-4 text-lg font-semibold text-red-900 [border:2px_solid_#991b1b] [border-radius:var(--radius)]">{state.error}</p> : null}
-
-      <Row id="name" label={t("name")} error={fe.name}>
-        <input id="name" name="name" autoComplete="name" required maxLength={120} aria-invalid={fe.name ? true : undefined} aria-describedby={fe.name ? "name-error" : undefined} className={input} />
-      </Row>
-      <Row id="phone" label={t("phone")} hint={t("phoneHint")} error={fe.phone}>
-        <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" required aria-invalid={fe.phone ? true : undefined} aria-describedby={fe.phone ? "phone-error" : undefined} className={input} />
-      </Row>
-      <Row id="email" label={t("email")} error={fe.email}>
-        <input id="email" name="email" type="email" autoComplete="email" aria-invalid={fe.email ? true : undefined} aria-describedby={fe.email ? "email-error" : undefined} className={input} />
-      </Row>
 
       <fieldset className="flex flex-col gap-3">
         <legend className="text-lg font-semibold">{t("method")}</legend>

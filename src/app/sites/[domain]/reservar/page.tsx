@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
+import { brand } from "@/config/brand";
 import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { formatDay, formatMoney, todayIn } from "@/modules/accommodations";
+import { GuestAuth, getGuest, signOutGuest } from "@/modules/guest-accounts";
 import { BookingForm, SiteShell, loadSite, quoteSiteStay, subdomainFromHost } from "@/modules/sites";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -29,6 +31,8 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
   const quote = valid && unit ? await quoteSiteStay(subdomain, unit.id, checkIn, checkOut) : null;
   const back = `/?${new URLSearchParams({ llegada: checkIn, salida: checkOut, personas: String(guests) }).toString()}#alojamientos`;
   const bookable = quote?.ok && quote.freeUnits > 0 && guests <= quote.maxGuests;
+  const guest = await getGuest();
+  const here = `/reservar?${new URLSearchParams({ tipo: unitTypeId, llegada: checkIn, salida: checkOut, personas: String(guests) }).toString()}`;
   const methods = ([site.payment.mercadopago ? "mercadopago" : null, site.payment.transfer ? "transfer" : null] as const).filter((m) => m !== null);
 
   return (
@@ -51,7 +55,23 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
               <dt className="text-(--muted)">{t("summary.guests")}</dt><dd className="font-semibold">{guests}</dd>
               <dt className="text-(--muted)">{t("summary.total")}</dt><dd className="font-semibold">{formatMoney(quote.totalMinor, site.property.currency)} · {t("nights", { n: quote.nights })}</dd>
             </dl>
-            <BookingForm unitTypeId={unit.id} checkIn={checkIn} checkOut={checkOut} guests={guests} methods={[...methods]} dueNow={formatMoney(quote.dueNowMinor, site.property.currency)} />
+            {guest ? (
+              <section aria-labelledby="cuenta" className="flex flex-col gap-3 bg-(--surface) p-5 [border:var(--line)] [border-radius:var(--radius)]">
+                <h2 id="cuenta" className="text-xl font-semibold">{t("account.signedInAs", { name: `${guest.firstName} ${guest.lastName}` })}</h2>
+                <p className="text-lg">{t("account.contactNote", { phone: guest.phone, email: guest.email })}</p>
+                <form action={signOutGuest}>
+                  <input type="hidden" name="next" value={here} />
+                  <button type="submit" className="min-h-11 cursor-pointer text-lg underline">{t("account.notYou")}</button>
+                </form>
+              </section>
+            ) : (
+              <section aria-labelledby="cuenta" className="flex flex-col gap-4">
+                <h2 id="cuenta" className="font-(--heading) text-2xl [font-weight:var(--heading-weight)] [text-transform:var(--heading-transform)]">{t("account.title")}</h2>
+                <p className="text-lg">{t("account.intro", { brand: brand.name })}</p>
+                <GuestAuth next={here} skin="site" />
+              </section>
+            )}
+            {guest ? <BookingForm unitTypeId={unit.id} checkIn={checkIn} checkOut={checkOut} guests={guests} methods={[...methods]} dueNow={formatMoney(quote.dueNowMinor, site.property.currency)} /> : null}
           </>
         )}
       </section>

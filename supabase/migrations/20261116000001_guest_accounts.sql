@@ -134,7 +134,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
            'check_in', b.check_in, 'check_out', b.check_out, 'guests', b.guests_count,
            'total_minor', b.total_minor, 'paid_minor', private.booking_paid(b.id), 'currency', b.currency,
            'property_name', p.name, 'unit_type_name', t.name,
-           'pay_method', b.pay_method,
+           'pay_method', b.pay_method, 'timezone', p.timezone,
            'hold_expires_at', case when b.status = 'pending_payment' and b.hold_expires_at > now() then b.hold_expires_at end,
            'subdomain', s.subdomain,
            'address', nullif(btrim(coalesce(s.content -> 'contact' ->> 'address', '')), ''),

@@ -64,6 +64,20 @@ Each re-checks authorization itself.
   `checkout_attach`, `checkout_discard`, `checkout_release`, `checkout_rotate_tokens`); `record_provider_payment` also
   confirms a booking that is still held; the reserved-subdomain list in the database matches `src/config/brand.ts`.
 
+## Guest accounts (migration 19, ADR 0024)
+
+- `guest_accounts`: one row per guest, `user_id` = the Supabase Auth user. A guest reads and edits only their own row
+  (name and phone). Rows are created by `create_guest_account()` after the email is verified, from the person's own
+  sign-up data. Refused for the platform owner and for anyone with a membership.
+- `guests.guest_account_id` (nullable): links the per-organization guest row to the account. Each organization still
+  sees only its own `guests` rows.
+- `account_create_booking`: the only way to book from a site. Needs a signed-in guest with a verified email; uses the
+  account's data and links the new `guests` row. `site_create_booking` is no longer callable by `anon` or
+  `authenticated`.
+- `my_guest_bookings`, `my_guest_booking(id)`: the guest's own bookings across organizations. Nobody else can read them
+  through these functions.
+- `cuenta` joins the reserved subdomains (database and `src/config/brand.ts`).
+
 ## Integrity triggers
 
 Plan limits (`max_properties`, `max_users`), last owner protection, owner/membership separation,

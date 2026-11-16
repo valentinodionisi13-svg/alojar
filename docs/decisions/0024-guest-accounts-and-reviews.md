@@ -1,6 +1,6 @@
 # 0024. Guest accounts, guest panel and verified reviews
 
-Status: proposed · 2026-11-16 (waiting for approval of the product owner; nothing is built)
+Status: accepted · 2026-11-16 (product owner). Stage 1 is built locally; stages 2 and 3 are not started.
 
 ## Context
 
@@ -53,6 +53,29 @@ claims and support. This changes rule 14, so it needs an ADR and approval before
 **Owner rating of guests (stage 3)**
 Private (product owner, 2026-11-16): only the owner who writes it and the platform owner can see it. Other owners
 never see it, in the panel or on any public site. Not part of stages 1 and 2.
+
+## Decisions taken while building stage 1 (2026-11-16)
+
+- **Session scope.** The guest session has its own cookie (`sb-guest-auth`), set for the whole root domain, so one
+  sign-in works on the guest panel and on every property site (all of them are `<name>.<domain>`). The panel and
+  platform cookies stay host-only, and each side ignores the other's cookie. Consequence: the guest cookie travels to
+  `app` and `admin` too, where it is never read. Customer-owned domains are not served yet; when they are, the guest
+  will sign in again on each of them.
+- **Where sign-up happens.** The same forms (create account, sign in, email code, reset password) appear on the guest
+  panel and inside the booking page of a property site, each with that place's own look.
+- **Email verification** uses the code that Supabase Auth emails (`signUp`, `verifyOtp`). It needs two settings in the
+  Supabase dashboard, done by hand: the "Confirm signup" and "Reset password" email templates must show the code
+  (`{{ .Token }}`), and sending should go through our own SMTP (Resend), because the built-in sender allows only a few
+  emails per hour.
+- **One role per email.** `create_guest_account()` refuses a user who is the platform owner or has a membership, and
+  signing in or resetting a password through the guest door closes the session of such an account.
+- **Booking.** `account_create_booking` replaces the anonymous `site_create_booking`, which no longer can be called from
+  outside. Name, phone and email come from the account. Each booking still creates its own `guests` row per
+  organization, linked to the account.
+- **Help** is a WhatsApp link to the property (the number in the site's contact data) that carries the booking code.
+  Support through Lagunear itself is a later decision.
+- **Not in stage 1**: changing the email address, deleting the account, searching by booking code in the owner and
+  platform panels, retiring the code + 4 digits lookup.
 
 ## Stages (each needs explicit approval to start)
 

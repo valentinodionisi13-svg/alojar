@@ -28,7 +28,8 @@ Tailwind · next-intl · Vercel · Zod · Vitest · SQL tests. Later phases: sha
     Checked in the proxy, on the server and in the database, with MFA (aal2).
     No second admin, no delegation, no impersonation. Never reference the owner's email in code.
 13. Organization roles never grant platform access; the owner account never holds a membership.
-14. Guests book without an account. Guest identity lives apart from panel users.
+14. Guests book with a verified Lagunear guest account (ADR 0024). Guest identity lives apart from panel users:
+    its own table, its own session cookie, no memberships, never access to `app` or `admin`.
 15. Plan limits and prices are data (`plans`, `plan_features`). Never hardcode them.
 16. Product name, domains and sender addresses come from `src/config/brand.ts`. Never hardcode the brand.
 17. UI strings live in `messages/<locale>.json`. No hardcoded translatable text.

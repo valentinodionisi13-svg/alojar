@@ -98,5 +98,6 @@ dashboard home, and a month view (default) in the calendar.
   in logs. Not started: needs approval of the phase first.
 - **Guest accounts, guest panel and verified reviews** (product owner, 2026-11-16): global guest account created at
   booking, small guest panel, public reviews only from real stays, owner replies, later owner rating of guests.
-  Proposed in ADR 0024 (stages 1 to 3). Not started: needs approval of the ADR and of each stage.
+  ADR 0024 accepted. Stage 1 (accounts, mandatory at booking, guest panel at `cuenta.<domain>`) built locally, 45 SQL
+  checks; waiting for the Supabase email setup and the production check. Stages 2 and 3 not started.
 - **Currency**: Argentine pesos (ARS) only for now.

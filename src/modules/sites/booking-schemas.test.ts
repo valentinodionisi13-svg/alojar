@@ -6,17 +6,18 @@ const base = {
   checkIn: "2026-12-12",
   checkOut: "2026-12-15",
   guests: "2",
-  name: "María Pérez",
-  phone: "11 5555-1234",
-  email: "",
   method: "transfer",
 };
 
 describe("guest booking", () => {
-  it("accepts a complete booking and cleans the phone", () => {
+  it("accepts a complete booking", () => {
     const r = guestBookingSchema.safeParse(base);
-    expect(r.success && r.data.phone).toBe("1155551234");
     expect(r.success && r.data.guests).toBe(2);
+  });
+
+  it("never carries the guest's own details: they come from the account", () => {
+    const r = guestBookingSchema.safeParse({ ...base, name: "Otra Persona", phone: "1155551234", email: "otra@correo.com" });
+    expect(r.success && ["name", "phone", "email"].some((k) => k in r.data)).toBe(false);
   });
 
   it("never carries an organization: unknown fields are dropped", () => {
@@ -28,10 +29,9 @@ describe("guest booking", () => {
     expect(guestBookingSchema.safeParse({ ...base, checkOut: "2026-12-12" }).success).toBe(false);
   });
 
-  it("refuses short names, short phones and bad emails", () => {
-    expect(guestBookingSchema.safeParse({ ...base, name: "A" }).success).toBe(false);
-    expect(guestBookingSchema.safeParse({ ...base, phone: "123" }).success).toBe(false);
-    expect(guestBookingSchema.safeParse({ ...base, email: "no-es-un-mail" }).success).toBe(false);
+  it("refuses a missing number of guests", () => {
+    expect(guestBookingSchema.safeParse({ ...base, guests: "0" }).success).toBe(false);
+    expect(guestBookingSchema.safeParse({ ...base, guests: "" }).success).toBe(false);
   });
 
   it("only accepts the two ways to pay", () => {

@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { lookupBooking } from "./lookup-actions";
 import type { LookupState } from "./lookup-schemas";
-import { TurnstileWidget } from "./turnstile-widget";
+import { TurnstileWidget } from "@/components/turnstile-widget";
 
 const input = "min-h-12 w-full border border-black/25 bg-white px-3 text-lg text-neutral-900 [border-radius:calc(var(--radius)/2)] aria-[invalid=true]:border-red-700";
 

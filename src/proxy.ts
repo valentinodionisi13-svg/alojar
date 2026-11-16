@@ -1,14 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { isAuthPath, isWebhookPath, routeRequest } from "@/lib/hosts";
-import { sessionCookieOptions } from "@/lib/supabase/cookies";
+import { GUEST_COOKIE_NAME, guestSessionCookieOptions, sessionCookieOptions } from "@/lib/supabase/cookies";
 
 const notFound = () => new NextResponse(null, { status: 404 });
 
 /**
  * 1. Resolves the area from the Host header (admin, app, property site).
  * 2. Rewrites to that area's internal prefix; unknown hosts get a 404.
- * 3. On the two authenticated hosts, refreshes the session and gates access
+ * 3. On the guest host (and on a property site's booking page) refreshes the guest session, which has a cookie
+ *    of its own (ADR 0024). The guest host sends anyone without a session to the sign-in screen.
+ * 4. On the two authenticated hosts, refreshes the session and gates access
  *    BEFORE any rendering starts, so a refusal is a real 404 / redirect.
  *    Pages and the database check again (defense in depth).
  */
@@ -27,6 +29,9 @@ export async function proxy(request: NextRequest) {
   }
 
   const area = decision.target.kind;
+  if (area === "account" || (area === "site" && pathname.startsWith("/reservar"))) {
+    return guestSession(request, response, area === "account");
+  }
   if (area !== "admin" && area !== "app") return response;
   if (area === "app" && isWebhookPath(pathname)) return response;
 
@@ -75,6 +80,37 @@ export async function proxy(request: NextRequest) {
     login.search = "";
     return NextResponse.redirect(login);
   }
+  return response;
+}
+
+/** Refreshes the guest session cookie. Only called when there is a guest cookie, so anonymous visits cost nothing. */
+async function guestSession(request: NextRequest, response: NextResponse, gated: boolean) {
+  const { pathname } = request.nextUrl;
+  const hasSession = request.cookies.getAll().some((c) => c.name.startsWith(GUEST_COOKIE_NAME));
+  const toLogin = () => {
+    const login = request.nextUrl.clone();
+    login.pathname = "/auth/login";
+    login.search = "";
+    return NextResponse.redirect(login);
+  };
+  if (!hasSession) return gated && !isAuthPath(pathname) ? toLogin() : response;
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!supabaseUrl || !supabaseKey) return notFound();
+  const supabase = createServerClient(supabaseUrl, supabaseKey, {
+    cookieOptions: { name: GUEST_COOKIE_NAME },
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll: (cookiesToSet) => {
+        for (const { name, value, options } of cookiesToSet) {
+          response.cookies.set(name, value, guestSessionCookieOptions(options));
+        }
+      },
+    },
+  });
+  const { data: { user } } = await supabase.auth.getUser();
+  if (gated && !user && !isAuthPath(pathname)) return toLogin();
   return response;
 }
 

@@ -1050,9 +1050,6 @@
         "total": "Total"
       },
       "nights": "{n, plural, one {# noche} other {# noches}}",
-      "name": "Nombre y apellido",
-      "phone": "Teléfono o WhatsApp",
-      "phoneHint": "Con código de área, por ejemplo 11 5555 1234.",
       "email": {
         "subject": "Tu reserva {code} en {property}",
         "hello": "Hola {name}, recibimos tu reserva.",
@@ -1061,7 +1058,8 @@
         "due": "A pagar ahora: {due} (total de la estadía: {total}).",
         "deadline": "Tus fechas están guardadas hasta el {deadline}. Si no se paga a tiempo, se liberan.",
         "transfer": "Transferí a este alias: {alias}. Después enviá el comprobante por WhatsApp desde la página de tu reserva.",
-        "mercadopago": "Si todavía no pagaste con Mercado Pago, volvé al sitio y hacé la reserva de nuevo antes de que se venza el plazo."
+        "mercadopago": "Si todavía no pagaste con Mercado Pago, volvé al sitio y hacé la reserva de nuevo antes de que se venza el plazo.",
+        "account": "Podés ver todos los datos de tu reserva en tu cuenta: {url}"
       },
       "method": "¿Cómo querés pagar?",
       "methods": {
@@ -1088,10 +1086,6 @@
       "errors": {
         "invalidDates": "Revisá las fechas.",
         "guestsInvalid": "Revisá la cantidad de personas.",
-        "nameRequired": "Escribí tu nombre y apellido.",
-        "nameLong": "El nombre es demasiado largo.",
-        "phoneInvalid": "Escribí un teléfono válido, con código de área y solo números.",
-        "emailInvalid": "Escribí un email válido o dejalo vacío.",
         "methodRequired": "Elegí cómo querés pagar.",
         "generic": "No pudimos reservar. Probá de nuevo en un momento.",
         "site_not_found": "Este sitio no está disponible.",
@@ -1109,7 +1103,10 @@
         "no_rate": "Todavía no hay precio cargado para esas fechas. Escribinos por WhatsApp.",
         "min_nights": "La estadía mínima es de {n} noches.",
         "checkout_failed": "No pudimos abrir Mercado Pago. No se cobró nada y tus fechas quedaron libres: probá de nuevo en un momento.",
-        "robot_check": "No pudimos comprobar que sos una persona. Esperá un momento a que termine la verificación y probá de nuevo."
+        "robot_check": "No pudimos comprobar que sos una persona. Esperá un momento a que termine la verificación y probá de nuevo.",
+        "not_signed_in": "Ingresá a tu cuenta para reservar.",
+        "guest_account_required": "Ingresá a tu cuenta de huésped para reservar.",
+        "email_not_verified": "Confirmá tu email para poder reservar."
       },
       "orderTitle": "Reserva en {property}",
       "goToPay": "Ir a pagar con Mercado Pago",
@@ -1124,7 +1121,16 @@
         "balance": "Saldo que queda por pagar: {balance}.",
         "settled": "La reserva está paga por completo.",
         "lookup": "Con tu código y los últimos 4 dígitos de tu teléfono podés consultar la reserva en el sitio, en la sección Consultar mi reserva."
-      }
+      },
+      "account": {
+        "title": "Tu cuenta",
+        "intro": "Para reservar necesitás una cuenta. Es gratis y sirve para reservar en cualquier alojamiento de {brand} y ver todas tus reservas en un solo lugar.",
+        "signedInAs": "Reservás como {name}.",
+        "contactNote": "Usamos el teléfono {phone} y el email {email} de tu cuenta.",
+        "notYou": "¿No sos vos? Salir",
+        "changeData": "Cambiar mis datos"
+      },
+      "accountLink": "Ver mi reserva en mi cuenta"
     },
     "transferName": "Transferencia",
     "highlights": "Por qué reservar acá",
@@ -1187,5 +1193,145 @@
     "logoAlt": "Logo de {name}",
     "unitPhotoAlt": "{unit}, foto {n}",
     "morePhotos": "{n, plural, one {Ver # foto más} other {Ver # fotos más}}"
+  },
+  "guest": {
+    "nav": {
+      "menu": "Menú de tu cuenta",
+      "bookings": "Mis reservas",
+      "profile": "Mis datos",
+      "help": "Ayuda",
+      "signOut": "Salir"
+    },
+    "auth": {
+      "title": "Tu cuenta de huésped",
+      "tabs": {
+        "label": "Elegí una opción",
+        "register": "Crear cuenta",
+        "login": "Ya tengo cuenta"
+      },
+      "fields": {
+        "firstName": "Nombre",
+        "lastName": "Apellido",
+        "phone": "Teléfono o WhatsApp",
+        "email": "Email",
+        "password": "Contraseña",
+        "code": "Código"
+      },
+      "phoneHint": "Con código de área, por ejemplo 11 5555 1234. El alojamiento lo usa para contactarte.",
+      "passwordHint": "Mínimo 10 caracteres.",
+      "register": {
+        "intro": "Con una sola cuenta reservás en cualquier alojamiento de {brand} y ves todas tus reservas.",
+        "submit": "Crear cuenta",
+        "sending": "Creando…"
+      },
+      "login": {
+        "intro": "Ingresá con tu email y tu contraseña.",
+        "submit": "Ingresar",
+        "sending": "Ingresando…",
+        "forgot": "Olvidé mi contraseña"
+      },
+      "verify": {
+        "title": "Confirmá tu email",
+        "intro": "Te mandamos un código a {email}. Escribilo acá para terminar.",
+        "submit": "Confirmar",
+        "sending": "Confirmando…",
+        "resend": "Reenviar el código",
+        "resent": "Te mandamos un código nuevo."
+      },
+      "reset": {
+        "title": "Recuperá tu contraseña",
+        "intro": "Escribí tu email y te mandamos un código para elegir una contraseña nueva.",
+        "submit": "Enviar código",
+        "sending": "Enviando…",
+        "codeIntro": "Si el email tiene una cuenta, te mandamos un código. Escribilo y elegí tu contraseña nueva.",
+        "newPassword": "Contraseña nueva",
+        "complete": "Cambiar contraseña",
+        "back": "Volver a ingresar"
+      }
+    },
+    "errors": {
+      "invalidEmail": "Escribí un email válido.",
+      "passwordShort": "La contraseña tiene que tener al menos 10 caracteres.",
+      "passwordRequired": "Escribí tu contraseña.",
+      "nameRequired": "Completá este dato.",
+      "phoneInvalid": "Escribí un teléfono válido, con código de área y solo números.",
+      "codeFormat": "El código tiene solo números.",
+      "invalidCredentials": "El email o la contraseña no son correctos.",
+      "tooManyAttempts": "Hiciste muchos intentos. Esperá unos minutos y probá de nuevo.",
+      "signupFailed": "No pudimos crear la cuenta. Revisá los datos y probá de nuevo.",
+      "invalidCode": "El código no es correcto o ya venció. Pedí uno nuevo.",
+      "robotCheck": "No pudimos comprobar que sos una persona. Probá de nuevo.",
+      "notGuestAccount": "Ese email no puede usarse como cuenta de huésped. Usá otro.",
+      "saveFailed": "No pudimos guardar los cambios. Probá de nuevo.",
+      "passwordChangeFailed": "No pudimos cambiar la contraseña. Probá de nuevo.",
+      "generic": "Algo salió mal. Probá de nuevo en un momento."
+    },
+    "panel": {
+      "bookings": {
+        "title": "Mis reservas",
+        "intro": "Todas tus reservas, en cualquier alojamiento.",
+        "empty": "Todavía no reservaste nada. Cuando reserves en un alojamiento, tu reserva aparece acá.",
+        "code": "Código {code}",
+        "dates": "{checkIn} al {checkOut}",
+        "paid": "Pagado {paid} de {total}",
+        "open": "Ver detalle"
+      },
+      "status": {
+        "confirmed": "Confirmada",
+        "pending_payment": "Esperando el pago",
+        "checked_in": "En curso",
+        "checked_out": "Finalizada",
+        "cancelled": "Cancelada",
+        "expired": "Vencida"
+      },
+      "booking": {
+        "back": "← Volver a mis reservas",
+        "code": "Código de reserva",
+        "codeHint": "Pasalo si necesitás hacer un reclamo o una consulta: con él identifican tu reserva enseguida.",
+        "stay": "Tu estadía",
+        "unit": "Alojamiento",
+        "checkIn": "Llegada",
+        "checkOut": "Salida",
+        "guests": "Personas",
+        "nights": "{n, plural, one {# noche} other {# noches}}",
+        "payment": "Pago",
+        "total": "Total de la estadía",
+        "paid": "Pagado",
+        "balance": "Falta pagar",
+        "method": "Forma de pago",
+        "methods": {
+          "mercadopago": "Mercado Pago",
+          "transfer": "Transferencia bancaria"
+        },
+        "holdUntil": "Tus fechas están guardadas hasta el {when}. Si no se paga a tiempo, se liberan.",
+        "perNight": "Precio por noche",
+        "arrive": "Cómo llegar",
+        "address": "Dirección",
+        "map": "Ver en el mapa",
+        "site": "Ir al sitio del alojamiento",
+        "whatsapp": "Escribir al alojamiento por WhatsApp",
+        "whatsappMessage": "Hola, te escribo por mi reserva {code} en {property}."
+      },
+      "profile": {
+        "title": "Mis datos",
+        "personal": "Datos personales",
+        "email": "Email",
+        "emailNote": "Por ahora el email no se puede cambiar desde acá.",
+        "save": "Guardar cambios",
+        "saved": "Guardamos tus datos.",
+        "password": "Contraseña",
+        "newPassword": "Contraseña nueva",
+        "changePassword": "Cambiar contraseña",
+        "passwordSaved": "Cambiamos tu contraseña."
+      },
+      "help": {
+        "title": "Ayuda",
+        "intro": "Si algo de tu reserva no está bien, escribile directo al alojamiento. Tené a mano el código de la reserva: con él te identifican enseguida.",
+        "empty": "Cuando tengas una reserva, acá vas a ver cómo contactar al alojamiento.",
+        "whatsapp": "Escribir por WhatsApp",
+        "site": "Ver el sitio del alojamiento",
+        "noContact": "Este alojamiento no cargó un WhatsApp todavía."
+      }
+    }
   }
 }

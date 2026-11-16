@@ -4,8 +4,8 @@ import { resolveHost, routeRequest } from "./hosts";
 const config = {
   name: "Test",
   rootDomain: "plataforma.com",
-  hosts: { app: "app.plataforma.com", admin: "admin.plataforma.com" },
-  reservedSubdomains: ["app", "admin", "www", "api"],
+  hosts: { app: "app.plataforma.com", admin: "admin.plataforma.com", account: "cuenta.plataforma.com" },
+  reservedSubdomains: ["app", "admin", "www", "api", "cuenta"],
   email: { from: "x@plataforma.com" },
 } as never;
 
@@ -13,6 +13,10 @@ describe("resolveHost", () => {
   it("routes the panel and the platform owner hosts", () => {
     expect(resolveHost("app.plataforma.com", config)).toEqual({ kind: "app" });
     expect(resolveHost("ADMIN.plataforma.com:443", config)).toEqual({ kind: "admin" });
+  });
+  it("routes the guest panel host", () => {
+    expect(resolveHost("cuenta.plataforma.com", config)).toEqual({ kind: "account" });
+    expect(resolveHost("CUENTA.plataforma.com:443", config)).toEqual({ kind: "account" });
   });
   it("routes the root domain", () => {
     expect(resolveHost("plataforma.com", config)).toEqual({ kind: "root" });
@@ -45,13 +49,17 @@ describe("routeRequest", () => {
     expect(routeRequest("app.plataforma.com", "/bookings", config)).toMatchObject({ action: "rewrite", pathname: "/dashboard/bookings" });
     expect(routeRequest("complejo.plataforma.com", "/cabanas", config)).toMatchObject({ action: "rewrite", pathname: "/sites/complejo.plataforma.com/cabanas" });
   });
+  it("rewrites the guest host into its own area", () => {
+    expect(routeRequest("cuenta.plataforma.com", "/", config)).toMatchObject({ action: "rewrite", pathname: "/guest" });
+    expect(routeRequest("cuenta.plataforma.com", "/reservas/abc", config)).toMatchObject({ action: "rewrite", pathname: "/guest/reservas/abc" });
+  });
   it("never lets one host reach another area by path", () => {
     expect(routeRequest("app.plataforma.com", "/platform", config)).toMatchObject({ pathname: "/dashboard/platform" });
     expect(routeRequest("complejo.plataforma.com", "/platform", config)).toMatchObject({ pathname: "/sites/complejo.plataforma.com/platform" });
     expect(routeRequest("complejo.plataforma.com", "/dashboard", config)).toMatchObject({ pathname: "/sites/complejo.plataforma.com/dashboard" });
   });
   it("blocks internal prefixes on the root domain", () => {
-    for (const path of ["/platform", "/platform/x", "/dashboard", "/sites/any.com"]) {
+    for (const path of ["/platform", "/platform/x", "/dashboard", "/sites/any.com", "/guest", "/guest/reservas"]) {
       expect(routeRequest("plataforma.com", path, config)).toEqual({ action: "not_found" });
     }
     expect(routeRequest("plataforma.com", "/", config)).toMatchObject({ action: "next" });
