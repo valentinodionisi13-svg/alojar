@@ -5,7 +5,7 @@ import { NavLinks, type NavItem } from "@/components/nav-links";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme/theme";
 import { cookies } from "next/headers";
-import { brand } from "@/config/brand";
+import { Logo } from "@/components/logo";
 import { getMemberContext } from "@/lib/auth/context";
 import { signOut } from "@/modules/auth";
 
@@ -34,7 +34,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   return (
     <div className="flex min-h-screen flex-wrap gap-4 p-3 md:p-4">
       <nav aria-label={t("menu")} className="glass-dark flex flex-1 basis-44 flex-col gap-0.5 rounded-[28px] px-4 py-6 md:max-w-60">
-        <span className="px-4 pb-6 text-xl font-semibold tracking-tight text-white">{brand.name}</span>
+        <Logo className="px-4 pb-6 text-white" />
         <NavLinks items={items} />
         <div className="mt-auto flex flex-col gap-2 pt-6">
           <ThemeSwitch

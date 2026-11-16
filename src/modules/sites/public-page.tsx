@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { brand } from "@/config/brand";
+import { LogoMark } from "@/components/logo";
 import { formatMoney } from "@/modules/accommodations";
 import { FONTS, THEMES, readableOn } from "./public-theme";
 import type { SiteData, StayQuote, UnitTypeView } from "./public-data";
@@ -425,7 +426,7 @@ export async function SiteShell({ site, skipTo = "#alojamientos", children }: { 
               {contact.address ? <p className="text-lg">{contact.address}</p> : null}
             </div>
           ) : null}
-          <p className="text-base text-(--muted)">{t("madeWith", { brand: brand.name })}</p>
+          <p className="flex items-center gap-2 text-base text-(--muted)"><LogoMark size={20} />{t("madeWith", { brand: brand.name })}</p>
         </div>
       </footer>
     </div>
