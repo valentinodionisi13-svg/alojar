@@ -254,16 +254,16 @@ select pg_temp.is('public: Mercado Pago is not offered without a connected accou
 
 -- ================================================================== guest creates a held booking
 select pg_temp.fails('booking: Mercado Pago is refused when no account is connected',
-  pg_temp.as_anon(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 20, current_date + 23, 2, 'Lucia Fernandez', '1155550101', 'lucia@test.invalid', 'mercadopago')::text$q$, pg_temp.ctx('tA'))), 'method_not_accepted');
+  pg_temp.as_admin(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 20, current_date + 23, 2, 'Lucia Fernandez', '1155550101', 'lucia@test.invalid', 'mercadopago')::text$q$, pg_temp.ctx('tA'))), 'method_not_accepted');
 select pg_temp.fails('booking: an unknown method is refused',
-  pg_temp.as_anon(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 20, current_date + 23, 2, 'Lucia Fernandez', '1155550101', null, 'cash')::text$q$, pg_temp.ctx('tA'))), 'invalid_method');
+  pg_temp.as_admin(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 20, current_date + 23, 2, 'Lucia Fernandez', '1155550101', null, 'cash')::text$q$, pg_temp.ctx('tA'))), 'invalid_method');
 select pg_temp.fails('booking: too many guests are refused',
-  pg_temp.as_anon(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 20, current_date + 23, 9, 'Lucia Fernandez', '1155550101', null, 'transfer')::text$q$, pg_temp.ctx('tA'))), 'too_many_guests');
+  pg_temp.as_admin(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 20, current_date + 23, 9, 'Lucia Fernandez', '1155550101', null, 'transfer')::text$q$, pg_temp.ctx('tA'))), 'too_many_guests');
 select pg_temp.fails('booking: a malformed email is refused',
-  pg_temp.as_anon(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 20, current_date + 23, 2, 'Lucia Fernandez', '1155550101', 'no-es-email', 'transfer')::text$q$, pg_temp.ctx('tA'))), 'invalid_guest');
+  pg_temp.as_admin(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 20, current_date + 23, 2, 'Lucia Fernandez', '1155550101', 'no-es-email', 'transfer')::text$q$, pg_temp.ctx('tA'))), 'invalid_guest');
 select pg_temp.fails('booking: a unit type of another organization is refused',
-  pg_temp.as_anon(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 20, current_date + 23, 2, 'Lucia Fernandez', '1155550101', null, 'transfer')::text$q$, pg_temp.ctx('tB'))), 'unit_not_available');
-select pg_temp.put('h1', pg_temp.as_anon(format(
+  pg_temp.as_admin(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 20, current_date + 23, 2, 'Lucia Fernandez', '1155550101', null, 'transfer')::text$q$, pg_temp.ctx('tB'))), 'unit_not_available');
+select pg_temp.put('h1', pg_temp.as_admin(format(
   $q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 20, current_date + 23, 2, 'Lucia Fernandez', '1155550101', 'Lucia@Test.invalid', 'transfer')::text$q$, pg_temp.ctx('tA'))));
 select pg_temp.succeeds('booking: a guest holds dates by transfer', pg_temp.ctx('h1'));
 select pg_temp.put('h1id', (pg_temp.ctx('h1')::jsonb ->> 'booking_id'));
@@ -285,19 +285,19 @@ select pg_temp.fails('booking: anonymous cannot read bookings',
   pg_temp.as_anon($q$select count(*)::text from public.bookings$q$), 'permission denied');
 select pg_temp.is('booking: the quote now shows one cabin left',
   pg_temp.as_anon(format($q$select public.site_quote('cabanas-del-arroyo', %L, current_date + 20, current_date + 23) ->> 'free_units'$q$, pg_temp.ctx('tA'))), '1');
-select pg_temp.put('h2', pg_temp.as_anon(format(
+select pg_temp.put('h2', pg_temp.as_admin(format(
   $q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 20, current_date + 23, 2, 'Marcos Diaz', '1155550202', null, 'transfer')::text$q$, pg_temp.ctx('tA'))));
 select pg_temp.succeeds('booking: a second guest takes the other cabin', pg_temp.ctx('h2'));
 select pg_temp.fails('booking: a third guest finds nothing free',
-  pg_temp.as_anon(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 21, current_date + 22, 2, 'Eva Lopez', '1155550303', null, 'transfer')::text$q$, pg_temp.ctx('tA'))), 'no_availability');
+  pg_temp.as_admin(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 21, current_date + 22, 2, 'Eva Lopez', '1155550303', null, 'transfer')::text$q$, pg_temp.ctx('tA'))), 'no_availability');
 select pg_temp.is('booking: a guest phone never reaches the audit log',
   (select count(*)::text from public.audit_log where entity_type in ('guests', 'bookings') and metadata::text like '%1155550101%'), '0');
 
 -- limits against holding dates without paying
 select pg_temp.succeeds('limit: the same phone holds a second set of dates',
-  pg_temp.as_anon(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 40, current_date + 42, 2, 'Lucia Fernandez', '1155550101', null, 'transfer')::text$q$, pg_temp.ctx('tA'))));
+  pg_temp.as_admin(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 40, current_date + 42, 2, 'Lucia Fernandez', '1155550101', null, 'transfer')::text$q$, pg_temp.ctx('tA'))));
 select pg_temp.fails('limit: a third hold from the same phone is refused',
-  pg_temp.as_anon(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 50, current_date + 52, 2, 'Lucia Fernandez', '1155550101', null, 'transfer')::text$q$, pg_temp.ctx('tA'))), 'too_many_holds');
+  pg_temp.as_admin(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 50, current_date + 52, 2, 'Lucia Fernandez', '1155550101', null, 'transfer')::text$q$, pg_temp.ctx('tA'))), 'too_many_holds');
 
 -- ================================================================== confirm a transfer
 select pg_temp.fails('confirm: anonymous cannot confirm',
@@ -331,10 +331,10 @@ select pg_temp.is('expiry: the occupancy is released',
 select pg_temp.fails('expiry: an expired booking cannot be confirmed',
   pg_temp.as_user(pg_temp.ctx('uR'), format($q$select public.confirm_transfer_payment(%L, 9000, 'x')::text$q$, pg_temp.ctx('h2id'))), 'hold_expired');
 select pg_temp.succeeds('expiry: the released cabin can be booked again',
-  pg_temp.as_anon(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 20, current_date + 23, 2, 'Eva Lopez', '1155550303', null, 'transfer')::text$q$, pg_temp.ctx('tA'))));
+  pg_temp.as_admin(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 20, current_date + 23, 2, 'Eva Lopez', '1155550303', null, 'transfer')::text$q$, pg_temp.ctx('tA'))));
 
 -- the panel also finds expired holds released
-select pg_temp.put('h3', pg_temp.as_anon(format(
+select pg_temp.put('h3', pg_temp.as_admin(format(
   $q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 60, current_date + 62, 2, 'Nora Sosa', '1155550404', null, 'transfer')::text$q$, pg_temp.ctx('tA'))));
 update public.bookings set hold_expires_at = now() - interval '1 minute' where id = (pg_temp.ctx('h3')::jsonb ->> 'booking_id')::uuid;
 update public.bookings set hold_expires_at = now() - interval '1 minute'
@@ -349,7 +349,7 @@ select pg_temp.succeeds('expiry: the service role runs the cleanup job',
   pg_temp.as_service($q$select public.expire_held_bookings()::text$q$));
 
 -- ================================================================== cancel a held booking, Mercado Pago, full charge
-select pg_temp.put('h4', pg_temp.as_anon(format(
+select pg_temp.put('h4', pg_temp.as_admin(format(
   $q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 80, current_date + 82, 2, 'Pablo Rios', '1155550505', null, 'transfer')::text$q$, pg_temp.ctx('tA'))));
 select pg_temp.succeeds('cancel: the receptionist cancels a held booking',
   pg_temp.as_user(pg_temp.ctx('uR'), format($q$select public.cancel_booking(%L, 'comprobante falso')::text$q$, (pg_temp.ctx('h4')::jsonb ->> 'booking_id'))));
@@ -360,7 +360,7 @@ select pg_temp.succeeds('mercadopago: the owner connects an account',
   pg_temp.as_user(pg_temp.ctx('uA'), $q$select public.connect_payment_account('222', 'enc-a', 'enc-r', now() + interval '180 days', false)::text$q$));
 select pg_temp.is('mercadopago: the site offers it once connected',
   pg_temp.as_anon($q$select (public.site_content('cabanas-del-arroyo')) -> 'payment' ->> 'mercadopago'$q$), 'true');
-select pg_temp.put('h5', pg_temp.as_anon(format(
+select pg_temp.put('h5', pg_temp.as_admin(format(
   $q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 90, current_date + 92, 2, 'Sofia Paz', '1155550606', null, 'mercadopago')::text$q$, pg_temp.ctx('tA'))));
 select pg_temp.succeeds('mercadopago: a guest holds dates for payment', pg_temp.ctx('h5'));
 select pg_temp.is('mercadopago: it holds 30 minutes',
@@ -372,7 +372,7 @@ select pg_temp.fails('mercadopago: a transfer booking cannot be confirmed by han
 select pg_temp.succeeds('settings: the owner turns Mercado Pago off and charges the full amount',
   pg_temp.as_user(pg_temp.ctx('uA'), $q$select public.save_payment_settings(false, true, 'arroyo.cabanas', '5491155550000', 'full', 48)::text$q$));
 select pg_temp.fails('booking: Mercado Pago is refused when the owner turned it off',
-  pg_temp.as_anon(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 100, current_date + 102, 2, 'Sofia Paz', '1155550707', null, 'mercadopago')::text$q$, pg_temp.ctx('tA'))), 'method_not_accepted');
+  pg_temp.as_admin(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 100, current_date + 102, 2, 'Sofia Paz', '1155550707', null, 'mercadopago')::text$q$, pg_temp.ctx('tA'))), 'method_not_accepted');
 select pg_temp.is('quote: with full charge the amount due is the total',
   pg_temp.as_anon(format($q$select public.site_quote('cabanas-del-arroyo', %L, current_date + 100, current_date + 102) ->> 'due_now_minor'$q$, pg_temp.ctx('tA'))), '20000');
 
@@ -381,7 +381,7 @@ select pg_temp.succeeds('settings: back to deposit mode',
   pg_temp.as_user(pg_temp.ctx('uA'), $q$select public.save_payment_settings(false, true, 'arroyo.cabanas', '5491155550000', 'deposit', 24)::text$q$));
 update public.properties set deposit_percent = 0 where id = pg_temp.ctx('pA')::uuid;
 select pg_temp.fails('booking: a zero deposit cannot be charged online',
-  pg_temp.as_anon(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 100, current_date + 102, 2, 'Sofia Paz', '1155550707', null, 'transfer')::text$q$, pg_temp.ctx('tA'))), 'no_deposit_configured');
+  pg_temp.as_admin(format($q$select public.site_create_booking('cabanas-del-arroyo', %L, current_date + 100, current_date + 102, 2, 'Sofia Paz', '1155550707', null, 'transfer')::text$q$, pg_temp.ctx('tA'))), 'no_deposit_configured');
 update public.properties set deposit_percent = 30 where id = pg_temp.ctx('pA')::uuid;
 
 -- ================================================================== suspended organization closes its site

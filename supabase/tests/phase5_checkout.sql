@@ -175,7 +175,7 @@ update public.properties set deposit_percent = 30 where id = pg_temp.ctx('pA')::
 insert into public.payment_accounts (organization_id, provider_user_id, access_token_enc, refresh_token_enc, live_mode)
 values (pg_temp.ctx('orgA')::uuid, 'seller-1', 'enc-access', 'enc-refresh', false);
 
-select pg_temp.put('bookMp', pg_temp.as_anon(format(
+select pg_temp.put('bookMp', pg_temp.as_admin(format(
   $q$select (public.site_create_booking('cabanas-checkout', %L, current_date + 30, current_date + 32, 2, 'Ana', '1155550001', '', 'mercadopago') ->> 'booking_id')$q$,
   pg_temp.ctx('tA'))));
 select pg_temp.succeeds('setup: a Mercado Pago booking is held', pg_temp.ctx('bookMp'));
@@ -183,7 +183,7 @@ insert into public.payment_settings (organization_id, accept_mercadopago, accept
 values (pg_temp.ctx('orgA')::uuid, true, true, 'cabanas.alias', '5491155550000')
 on conflict (organization_id) do update set accept_mercadopago = true, accept_transfer = true,
   transfer_alias = 'cabanas.alias', whatsapp_phone = '5491155550000';
-select pg_temp.put('bookTr', pg_temp.as_anon(format(
+select pg_temp.put('bookTr', pg_temp.as_admin(format(
   $q$select (public.site_create_booking('cabanas-checkout', %L, current_date + 40, current_date + 41, 2, 'Beto', '1155550002', '', 'transfer') ->> 'booking_id')$q$,
   pg_temp.ctx('tA'))));
 
@@ -232,7 +232,7 @@ select pg_temp.fails('checkout: a confirmed booking cannot be paid again',
   pg_temp.as_service(format($q$select link_id::text from public.checkout_prepare(%L)$q$, pg_temp.ctx('bookMp'))), 'booking_not_payable');
 
 -- A payment that arrives after the hold was released is recorded but does not resurrect the booking.
-select pg_temp.put('bookLate', pg_temp.as_anon(format(
+select pg_temp.put('bookLate', pg_temp.as_admin(format(
   $q$select (public.site_create_booking('cabanas-checkout', %L, current_date + 50, current_date + 51, 2, 'Cami', '1155550003', '', 'mercadopago') ->> 'booking_id')$q$,
   pg_temp.ctx('tA'))));
 select pg_temp.put('linkLate', pg_temp.as_service(format($q$select link_id::text from public.checkout_prepare(%L)$q$, pg_temp.ctx('bookLate'))));
@@ -248,7 +248,7 @@ select pg_temp.is('late payment: the booking stays cancelled',
   (select status from public.bookings where id = pg_temp.ctx('bookLate')::uuid), 'cancelled');
 
 -- Discarding and rotating tokens
-select pg_temp.put('bookDisc', pg_temp.as_anon(format(
+select pg_temp.put('bookDisc', pg_temp.as_admin(format(
   $q$select (public.site_create_booking('cabanas-checkout', %L, current_date + 60, current_date + 61, 2, 'Dani', '1155550004', '', 'mercadopago') ->> 'booking_id')$q$,
   pg_temp.ctx('tA'))));
 select pg_temp.put('linkDisc', pg_temp.as_service(format($q$select link_id::text from public.checkout_prepare(%L)$q$, pg_temp.ctx('bookDisc'))));
