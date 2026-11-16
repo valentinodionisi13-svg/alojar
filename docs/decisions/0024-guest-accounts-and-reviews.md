@@ -12,7 +12,9 @@ claims and support. This changes rule 14, so it needs an ADR and approval before
 ## Decision
 
 **Guest account**
-- One account per person, global: it is not tied to any organization. Sign-up happens inside the booking form
+- One account per person, global: it is not tied to any organization. The login lives at one address of its own, so
+  the guest signs in once for every property and the guest session stays apart from the owner panel and the
+  platform panel. Sign-up happens inside the booking form
   (name, last name, email, phone, password). The email is verified with a code entered in the same page, so the
   guest does not leave the booking. Booking a stay requires a verified, signed-in account.
 - Identity lives apart from panel users: new table `guest_accounts` (id = Supabase Auth user id, names, phone). No
@@ -34,7 +36,12 @@ claims and support. This changes rule 14, so it needs an ADR and approval before
 - Table `reviews` with `organization_id`, `property_id`, `booking_id` (unique: one review per stay),
   `guest_account_id`, `rating` 1 to 5, `comment`, owner reply fields. RLS and a leak test (rule 1).
 - Only the guest of a booking that was paid and whose stay has ended can review, through a server action that checks
-  this (Zod, then permission, then logic). The window after check-out is proposed at 30 days (to confirm).
+  this (Zod, then permission, then logic). The guest can review up to 30 days after check-out (confirmed).
+- Automatic filter before publishing: the server rejects a review with insults, links, phone numbers or emails and
+  asks the guest to rewrite it. It uses a Spanish word list (Rioplatense slang included) that ignores accents, case,
+  repeated letters and look-alike symbols. It never blocks criticism: a polite negative review always goes through.
+  The platform owner can still retire a review that slips through (see below). An AI moderation service is a later
+  option and needs its own approval, because it sends the text to a third party.
 - Reviews cannot be edited or deleted by anyone: no update or delete policies, and a trigger blocks changes. The
   owner can write one reply per review, also immutable. Only the platform owner can retire a review that breaks the
   rules (insults, personal data), always with a recorded reason (to confirm: how it shows publicly).
@@ -43,9 +50,9 @@ claims and support. This changes rule 14, so it needs an ADR and approval before
   another property's site. The average is shown from 3 reviews; before that the site shows "Alojamiento nuevo".
 - No imported or manually loaded reviews.
 
-**Owner rating of guests (stage 3, undecided)**
-Pending the product owner's answer: private to the owner who writes it plus the platform owner, or shared between
-owners. Recommendation: private first, shared only after legal advice on personal data. Not part of stages 1 and 2.
+**Owner rating of guests (stage 3)**
+Private (product owner, 2026-11-16): only the owner who writes it and the platform owner can see it. Other owners
+never see it, in the panel or on any public site. Not part of stages 1 and 2.
 
 ## Stages (each needs explicit approval to start)
 
