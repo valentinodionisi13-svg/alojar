@@ -1338,5 +1338,24 @@
         "bookingTitle": "Problemas con una reserva"
       }
     }
+  },
+  "landing": {
+    "title": "Reservas online para tu alojamiento",
+    "intro": "{brand} reúne cabañas, hoteles y departamentos. Cada alojamiento tiene su propia página para reservar y cobrar sin intermediarios.",
+    "chooseTitle": "¿Cómo querés entrar?",
+    "guest": {
+      "title": "Soy huésped",
+      "text": "Reservá, mirá tus reservas y escribile al alojamiento.",
+      "action": "Entrar o crear mi cuenta"
+    },
+    "host": {
+      "title": "Soy anfitrión",
+      "text": "Administrá tus alojamientos, el calendario, las reservas y los cobros.",
+      "action": "Entrar a mi panel"
+    },
+    "joinTitle": "¿Querés sumar tu alojamiento?",
+    "joinText": "Escribinos y te contamos cómo empezar.",
+    "joinAction": "Escribir por WhatsApp",
+    "joinMessage": "Hola, quiero sumar mi alojamiento a Lagunear."
   }
 }
