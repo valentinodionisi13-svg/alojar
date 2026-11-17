@@ -1,7 +1,24 @@
 # Proposed ADR: an independent staging environment
 
-Status: **proposed** · 2026-11-17 · DRAFT. **Not accepted. Nothing in this document has been executed.**
-Proposed number: 0026. If accepted, the file moves to `docs/decisions/0026-staging-environment.md` (the folder the other ADRs use). That move needs the product owner's approval, like everything else here.
+Status: **superseded in part by ADR 0026** (`docs/decisions/0026-staging-and-release-flow.md`) · originally proposed 2026-11-17. Kept as history: the analysis and the cost table are still useful when a hosted staging is reconsidered.
+
+> **Qué sigue vigente y qué no (2026-11-17, decisión del dueño del producto).**
+> Hoy NO se va a crear un staging alojado: no hay presupuesto (GitHub Free, Vercel Hobby, Supabase Free con sus 2 proyectos ya ocupados por `alojar-dev` y `picadito`). El staging es **local** (Supabase local + datos sintéticos + CI/E2E) y la promoción es `main → release` (ADR 0026, `docs/architecture/promotion-design.md`).
+>
+> | Parte de este documento | Estado |
+> | --- | --- |
+> | Context (estado verificado) | Histórico. Desde entonces: las variables públicas de Supabase salieron de Preview (solo Production), ver R-01 |
+> | Decision 1 (segundo proyecto Supabase `lagunear-staging`, renombrar `alojar-dev`) | **No aplica ahora.** `alojar-dev` sigue siendo producción, sin renombrar |
+> | Decision 1, "own platform owner via `bootstrap-owner`" | **Desactualizado.** `bootstrap-owner` solo comprueba a la persona e imprime la sentencia SQL; nunca escribe |
+> | Decision 2 (Production Branch = `production`, staging = Preview de `main`) | **Reemplazado:** la rama de producción se llama `release` y `main` no publica |
+> | Decisions 3-4 (dominio y recursos separados de staging) | Solo si algún día existe un staging alojado |
+> | Decision 5 (reconciliar historial de migraciones) | **No aplica ahora.** No se modifica el historial; `db push` y `migration repair` quedan prohibidos contra producción |
+> | Decision 6 (rutina de promoción y checklist) | **Reemplazado** por `promotion-design.md`; el checklist de aceptación sigue como guía manual |
+> | Decision 7 (costos), D1 y D3-D7 | Históricos. No se contrata GitHub Pro/Team/Vercel Pro/Supabase Pro por ahora |
+> | Criterios de aceptación 3, 4 y 7 (comparar con staging, e2e contra la URL de staging, restaurar backup) | No aplican sin staging alojado; la regla 23 se lee como "local + CI + E2E" |
+>
+> **Limitaciones aceptadas:** GitHub Free no permite proteger ramas en repos privados (el control es un procedimiento, no un candado); Vercel Hobby **no es apto para el lanzamiento comercial**; Supabase Free **no tiene backups automáticos** y pausa proyectos inactivos.
+Proposed number (historical): 0026. That number now belongs to `docs/decisions/0026-staging-and-release-flow.md`, which records what was actually decided; this file is NOT moved and is not an ADR any more.
 Origin: `AUDITORIA_INTEGRAL_LAGUNEAR.md`, findings R-01, R-02, R-10 and the phase plan in `docs/audit/IMPLEMENTATION_ROADMAP.md`.
 
 ## Resumen para el dueño del producto (español)
