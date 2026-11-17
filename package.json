@@ -12,7 +12,7 @@
     "test:db": "bash scripts/test-db.sh",
     "bootstrap-owner": "tsx scripts/bootstrap-owner.ts",
     "seed-dev-user": "tsx --env-file=.env.local scripts/seed-dev-user.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "tsx e2e/run.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
