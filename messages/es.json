@@ -1340,8 +1340,8 @@
     }
   },
   "landing": {
-    "title": "Reservas online para tu alojamiento",
-    "intro": "{brand} reúne cabañas, hoteles y departamentos. Cada alojamiento tiene su propia página para reservar y cobrar sin intermediarios.",
+    "title": "Reservas directas para tu alojamiento",
+    "intro": "{brand} te da un sitio propio para que tus huéspedes reserven sin intermediarios, y un panel para manejar el calendario, las reservas y los cobros.",
     "chooseTitle": "¿Cómo querés entrar?",
     "guest": {
       "title": "Soy huésped",
@@ -1353,9 +1353,78 @@
       "text": "Administrá tus alojamientos, el calendario, las reservas y los cobros.",
       "action": "Entrar a mi panel"
     },
-    "joinTitle": "¿Querés sumar tu alojamiento?",
-    "joinText": "Escribinos y te contamos cómo empezar.",
+    "joinTitle": "Sumá tu alojamiento",
+    "joinText": "Escribinos por WhatsApp y te contamos cómo empezar.",
     "joinAction": "Escribir por WhatsApp",
-    "joinMessage": "Hola, quiero sumar mi alojamiento a Lagunear."
+    "joinMessage": "Hola, quiero sumar mi alojamiento a Lagunear.",
+    "features": {
+      "title": "Todo lo que necesitás para recibir reservas",
+      "site": {
+        "title": "Tu propio sitio",
+        "text": "Un sitio con tu nombre, tus fotos y tus precios. Elegís entre seis diseños y lo personalizás sin tocar código."
+      },
+      "calendar": {
+        "title": "Calendario sin superposiciones",
+        "text": "Ves el mes de un vistazo. Una fecha ocupada no se puede reservar dos veces, ni desde el panel ni desde el sitio."
+      },
+      "units": {
+        "title": "Cabañas, hoteles y departamentos",
+        "text": "Cargá unidades individuales o habitaciones por cupo, con tarifas por noche y por temporada."
+      },
+      "payments": {
+        "title": "Señas y cobros",
+        "text": "Elegí si pedís seña o el total, y si cobrás por Mercado Pago o por transferencia. Cada pago queda registrado en la reserva."
+      },
+      "bookings": {
+        "title": "Reservas con código",
+        "text": "Cada reserva tiene su código. Tus huéspedes la ven en su cuenta y vos la ves en tu panel."
+      },
+      "hold": {
+        "title": "Reservas que no se pierden",
+        "text": "Mientras esperás la transferencia, las fechas quedan en espera por las horas que definas y después se liberan solas."
+      }
+    },
+    "steps": {
+      "title": "Cómo empezar",
+      "one": {
+        "title": "Escribinos",
+        "text": "Contanos cuántas unidades tenés y cómo recibís las reservas hoy."
+      },
+      "two": {
+        "title": "Armamos tu cuenta",
+        "text": "Creamos tu panel y tu sitio. Vos cargás fotos, precios y datos de cobro."
+      },
+      "three": {
+        "title": "Empezás a recibir reservas",
+        "text": "Compartí el link de tu sitio. Las reservas aparecen en tu calendario."
+      }
+    },
+    "guests": {
+      "title": "Si vas a viajar",
+      "text": "Con una sola cuenta reservás en cualquier alojamiento de Lagunear. Después ves tus reservas, los códigos y cómo llegar, y le escribís al alojamiento desde ahí."
+    },
+    "faq": {
+      "title": "Preguntas frecuentes",
+      "q1": {
+        "q": "¿Cuánto cuesta?",
+        "a": "Hay planes según el tamaño de tu alojamiento. Escribinos y te pasamos las opciones."
+      },
+      "q2": {
+        "q": "¿Necesito saber de tecnología?",
+        "a": "No. El panel está en español y te guía en los primeros pasos. Si algo no te sale, te ayudamos por WhatsApp."
+      },
+      "q3": {
+        "q": "¿Mis huéspedes necesitan crear una cuenta?",
+        "a": "Sí, una sola. Con el mismo usuario reservan en cualquier alojamiento de Lagunear y ven todas sus reservas juntas."
+      },
+      "q4": {
+        "q": "¿Puedo usar mi propio dominio?",
+        "a": "Por ahora tu sitio vive en tunombre.lagunear.com.ar. Los dominios propios todavía no están disponibles."
+      },
+      "q5": {
+        "q": "¿Qué pasa si dos personas quieren la misma fecha?",
+        "a": "Gana la primera reserva. El calendario no permite ocupar dos veces la misma unidad en las mismas noches."
+      }
+    }
   }
 }
