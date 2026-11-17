@@ -36,6 +36,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# supabase CLI link state (holds the project ref of whatever project `supabase link` pointed at; never used here)
+/supabase/.temp/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

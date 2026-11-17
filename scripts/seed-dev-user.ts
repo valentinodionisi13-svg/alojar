@@ -4,10 +4,12 @@
  *   npm run seed-dev-user -- tu-correo@ejemplo.com
  *
  * It only creates the sign-in. The organization and the owner role are attached afterwards, so the
- * password never travels through chat. Refuses to run against a production-looking environment.
+ * password never travels through chat. It only talks to the LOCAL Supabase (supabase start): any other host,
+ * hosted projects included, is refused before a single request is made (scripts/lib/local-only.ts).
  */
 import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { assertLocalSupabaseUrl } from "./lib/local-only";
 
 async function main() {
   const email = process.argv[2]?.trim().toLowerCase();
@@ -16,6 +18,7 @@ async function main() {
   if (!email || !email.includes("@")) throw new Error("Usage: npm run seed-dev-user -- <email>");
   if (!url || !secret) throw new Error("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY (.env.local).");
   if (process.env.NODE_ENV === "production") throw new Error("This script is for development only.");
+  assertLocalSupabaseUrl(url, "NEXT_PUBLIC_SUPABASE_URL");
 
   const password = randomBytes(12).toString("base64url");
   const supabase = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });

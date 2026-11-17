@@ -22,11 +22,13 @@
 set -uo pipefail
 
 ADMIN_URL="${1:?usage: seed_guards.sh <admin-url> [template-database]}"
+# It creates and drops databases: local PostgreSQL only. Every URL psql gets is rebuilt from the validated parts of this one
+# plus a checked database name (shared logic: scripts/lib/local-only.ts, scripts/lib/local-db-url.sh). The URL must name a database.
+. scripts/lib/local-db-url.sh
+local_db_load "$ADMIN_URL" || exit 1
+ADMIN_URL="$(local_db_url "$DB_ADMIN")" || exit 1
 TEMPLATE="${2:-alojar_test}"
 SQL_ROOT="${SEED_GUARDS_SQL_ROOT:-supabase}"
-BASE="${ADMIN_URL%/*}"
-HOSTPART="${ADMIN_URL#*://}"; HOSTPART="${HOSTPART#*@}"; HOSTPART="${HOSTPART%%/*}"
-SCHEME="${ADMIN_URL%%://*}"
 PREFIX="sg$$"
 WORK="$(mktemp -d)"
 FAILED=0
@@ -35,7 +37,7 @@ CREATED=()
 READER_ROLE="${PREFIX}_reader"
 EXPECTED_TABLES=0
 
-url() { echo "$BASE/$1"; }
+url() { local_db_url "$1"; }
 cleanup() {
   for db in "${CREATED[@]:-}"; do [ -n "$db" ] && psql "$ADMIN_URL" -X -q -c "drop database if exists \"$db\" with (force)" >/dev/null 2>&1; done
   psql "$ADMIN_URL" -X -q -c "drop role if exists \"$READER_ROLE\"" >/dev/null 2>&1
@@ -209,7 +211,7 @@ if why="$(snapshot "${PREFIX}_does_not_exist" "$WORK/s1")"; then fail "harness: 
 psql "$ADMIN_URL" -X -q -c "create database \"${PREFIX}_empty\" template template0" >/dev/null 2>&1 && CREATED+=("${PREFIX}_empty")
 if why="$(snapshot "${PREFIX}_empty" "$WORK/s2")"; then fail "harness: an EMPTY snapshot was ACCEPTED"; else pass "harness: an empty snapshot is rejected ($why)"; fi
 if psql "$ADMIN_URL" -X -q -c "create role \"$READER_ROLE\" login password 'reader' nosuperuser" >/dev/null 2>&1; then
-  if why="$(snapshot "$TPL" "$WORK/s3" "$SCHEME://$READER_ROLE:reader@$HOSTPART/$TPL")"; then fail "harness: a snapshot without privileges was ACCEPTED"; else pass "harness: a snapshot that hits 'permission denied' is rejected ($why)"; fi
+  if why="$(snapshot "$TPL" "$WORK/s3" "${DB_SCHEME}://${READER_ROLE}:reader@${DB_HOSTPORT}/${TPL}")"; then fail "harness: a snapshot without privileges was ACCEPTED"; else pass "harness: a snapshot that hits 'permission denied' is rejected ($why)"; fi
 else
   fail "harness: could not create the unprivileged role for the permission test"
 fi
@@ -273,7 +275,7 @@ new_db d2 "$DEMO_BASE"; db="$DB"; apply_sql "d2" "$db" "$REAL_ORG" \
 echo "== 3. a REAL organization is never touched, whatever its slug (identity is not a name)"
 for slug in demo-cabanas e2e-cabanas; do
   # Each of these has a slug with a test prefix. None of them is test data, so every loader must refuse and change nothing.
-  new_db "i1_$slug" "$TPL"; db="$DB"; apply_sql "real $slug with real members" "$db" "$(real_org_with_member "$slug")" \
+  new_db "i1_${slug//-/_}" "$TPL"; db="$DB"; apply_sql "real $slug with real members" "$db" "$(real_org_with_member "$slug")" \
     && expect_value "real $slug: it exists with its real member" "$db" "select count(*) from public.memberships m join public.organizations o on o.id = m.organization_id where o.slug = '$slug'" 1 \
     && for loader in "$E2E_SEED" "$E2E_DOWN" "$DEMO_SEED" "$DEMO_DOWN"; do rejected "real $slug with real members vs ${loader#"$SQL_ROOT"/}" "$db" "$loader"; done
 done
