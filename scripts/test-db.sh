@@ -16,4 +16,7 @@ for file in supabase/tests/phase*.sql; do
   echo "== $file"
   psql "$TEST_URL" -q -v ON_ERROR_STOP=1 -f "$file" | tail -n 4
 done
+# The four loader scripts (supabase/e2e and supabase/demo), run for real against copies of the test database.
+echo "== supabase/tests/seed_guards.sh"
+bash supabase/tests/seed_guards.sh "$ADMIN_URL" "$TEST_DB"
 echo "Database tests passed."
