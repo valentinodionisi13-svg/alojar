@@ -53,13 +53,9 @@ describe("production is always refused, and nothing can allow it", () => {
   it.each(production)("refuses %s", (url) => {
     expect(refused(env(url))).toThrow(/production host/);
   });
-  it.each(production)("refuses %s even when E2E_ALLOWED_HOST names it", (url) => {
+  it.each(production)("refuses %s with the production message, even if the removed E2E_ALLOWED_HOST names it", (url) => {
     const host = new URL(url).hostname.toLowerCase().replace(/\.$/, "");
     expect(refused(env(url, { E2E_ALLOWED_HOST: host }))).toThrow(/production host/);
-  });
-  it("refuses an E2E_ALLOWED_HOST that is a production host, even for an unrelated URL", () => {
-    expect(refused(env("https://staging.example.com", { E2E_ALLOWED_HOST: "lagunear.com.ar" }))).toThrow(/production/);
-    expect(refused(env("https://staging.example.com", { E2E_ALLOWED_HOST: "app.lagunear.com.ar" }))).toThrow(/production/);
   });
   it("recognizes production hosts exactly, subdomains included, and nothing that merely looks like them", () => {
     for (const host of ["lagunear.com.ar", "a.lagunear.com.ar", "A.LAGUNEAR.COM.AR", "lagunear.com.ar.", PROD_SUPABASE, `x.${PROD_SUPABASE}`]) {
@@ -116,46 +112,36 @@ describe("local addresses", () => {
   });
 });
 
-describe("a remote host needs an explicit, validated authorization", () => {
-  const remote = "https://disposable-db.example.com";
-  it("refuses a remote host that was not authorized", () => {
-    expect(refused(env(remote))).toThrow(/neither localhost nor 127\.0\.0\.1/);
+describe("no remote host can be authorized: the browser tests are local only (ADR 0026)", () => {
+  const remote = [
+    "https://disposable-db.example.com",
+    "http://disposable-db.example.com",
+    "https://abcdefghijklmnopqrst.supabase.co", // any hosted Supabase project, whether or not it is named anywhere
+    "https://203.0.113.7",
+  ];
+  it.each(remote)("refuses %s", (url) => {
+    expect(refused(env(url))).toThrow(/neither localhost nor 127\.0\.0\.1/);
   });
-  it("refuses a remote host when E2E_ALLOWED_HOST names a different one", () => {
-    expect(refused(env(remote, { E2E_ALLOWED_HOST: "another.example.com" }))).toThrow(/neither localhost/);
-    expect(refused(env(remote, { E2E_ALLOWED_HOST: "example.com" }))).toThrow(/neither localhost/);
+  it.each(remote)("refuses %s even if the removed E2E_ALLOWED_HOST names it", (url) => {
+    const host = new URL(url).hostname;
+    expect(refused(env(url, { E2E_ALLOWED_HOST: host }))).toThrow(/no longer exists/);
   });
-  it("accepts the one remote host that is named, over https", () => {
-    expect(resolveE2eTarget(env(remote, { E2E_ALLOWED_HOST: "disposable-db.example.com" }))).toEqual({ url: remote, key: KEY });
+  it("refuses any value of E2E_ALLOWED_HOST, even for a local address: the setting is gone, not ignored", () => {
+    expect(refused(env("http://127.0.0.1:54321", { E2E_ALLOWED_HOST: "disposable-db.example.com" }))).toThrow(/E2E_ALLOWED_HOST no longer exists/);
+    expect(refused(env("http://localhost:54321", { E2E_ALLOWED_HOST: "localhost" }))).toThrow(/E2E_ALLOWED_HOST no longer exists/);
   });
-  it("refuses an authorized remote host reached over plain http", () => {
-    expect(refused(env("http://disposable-db.example.com", { E2E_ALLOWED_HOST: "disposable-db.example.com" }))).toThrow(/https/);
-  });
-  it.each([
-    ["with a scheme", "https://disposable-db.example.com"],
-    ["with a port", "disposable-db.example.com:443"],
-    ["with a path", "disposable-db.example.com/x"],
-    ["with a wildcard", "*.example.com"],
-    ["in uppercase", "Disposable-DB.example.com"],
-    ["with a trailing dot", "disposable-db.example.com."],
-    ["with an underscore", "disposable_db.example.com"],
-    ["as an IP address", "203.0.113.7"],
-    ["without a dot", "disposable"],
-    ["with a space", "disposable-db.example.com "],
-  ])("refuses an E2E_ALLOWED_HOST %s", (_name, value) => {
-    expect(refused(env(remote, { E2E_ALLOWED_HOST: value }))).toThrow(/E2E refused/);
-  });
-  // The URL below matches the authorized host exactly, so only the validation of E2E_ALLOWED_HOST itself can refuse it.
-  it.each([
-    ["a trailing dot", "https://disposable-db.example.com.", "disposable-db.example.com."],
-    ["an IP address", "https://203.0.113.7", "203.0.113.7"],
-    ["an underscore", "https://disposable_db.example.com", "disposable_db.example.com"],
-    ["a single label", "https://disposable", "disposable"],
-  ])("refuses an authorized host with %s, even when the URL matches it exactly", (_name, url, allowed) => {
-    expect(refused(env(url, { E2E_ALLOWED_HOST: allowed }))).toThrow(/E2E_ALLOWED_HOST must be a plain lowercase hostname/);
-  });
-  it("does not need E2E_ALLOWED_HOST for localhost, and ignores an empty one", () => {
+  it("treats an empty E2E_ALLOWED_HOST as not set", () => {
     expect(resolveE2eTarget(env("http://localhost:54321", { E2E_ALLOWED_HOST: "" })).url).toBe("http://localhost:54321");
+  });
+  it("the guard source holds no remote-host path: no https-only branch, no hostname pattern, no allow-list lookup", () => {
+    const source = readFileSync(fileURLToPath(new URL("../e2e/target-guard.ts", import.meta.url)), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    expect(source).not.toMatch(/REMOTE_HOSTNAME|allowedHost|validatedAllowedHost|disposable remote/);
+    expect(source).not.toMatch(/E2E_ALLOWED_HOST[^"]*\]/); // never read as env.E2E_ALLOWED_HOST for a decision on a host
+  });
+  it("no file of the repository still documents or reads E2E_ALLOWED_HOST as a way to allow a host", () => {
+    for (const file of ["../playwright.config.ts", "../e2e/server-env.ts", "../e2e/run.ts", "../e2e/start-server.ts"]) {
+      expect(readFileSync(fileURLToPath(new URL(file, import.meta.url)), "utf8"), file).not.toContain("E2E_ALLOWED_HOST");
+    }
   });
 });
 
@@ -184,12 +170,13 @@ describe("playwright.config.ts applies the guard and never adopts a running serv
     await expect(loadConfig(env("http://localhost.evil.com"))).rejects.toThrow(/E2E refused/);
     await expect(loadConfig(env("https://lagunear.com.ar", { E2E_ALLOWED_HOST: "lagunear.com.ar" }))).rejects.toThrow(/production host/);
     await expect(loadConfig(env("https://disposable-db.example.com"))).rejects.toThrow(/neither localhost/);
+    await expect(loadConfig(env("https://disposable-db.example.com", { E2E_ALLOWED_HOST: "disposable-db.example.com" }))).rejects.toThrow(/no longer exists/);
+    await expect(loadConfig(env("http://127.0.0.1:54321", { E2E_ALLOWED_HOST: "anything.example.com" }))).rejects.toThrow(/no longer exists/);
   });
 
   it.each([
     ["127.0.0.1", env("http://127.0.0.1:54321")],
     ["localhost", env("http://localhost:54321")],
-    ["an authorized remote host", env("https://disposable-db.example.com", { E2E_ALLOWED_HOST: "disposable-db.example.com" })],
   ])("with %s it never reuses an existing server, and starts the app against that address only", async (_name, variables) => {
     const config = await loadConfig(variables);
     expect(config.webServer.reuseExistingServer).toBe(false);

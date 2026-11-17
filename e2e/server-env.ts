@@ -113,7 +113,7 @@ export function assertNoSensitiveVariables(env: Record<string, string | undefine
 }
 
 /** Playwright's own settings that are not secrets. Exact names only: other PLAYWRIGHT_* names include service tokens. */
-const RUNNER_SETTINGS = ["PLAYWRIGHT_BROWSERS_PATH", "E2E_CHROMIUM", "E2E_ALLOWED_HOST", "CI", "FORCE_COLOR", "NO_COLOR"] as const;
+const RUNNER_SETTINGS = ["PLAYWRIGHT_BROWSERS_PATH", "E2E_CHROMIUM", "CI", "FORCE_COLOR", "NO_COLOR"] as const;
 
 /**
  * The environment of the Playwright runner (and so of every worker, and of the launcher and the browser they start).

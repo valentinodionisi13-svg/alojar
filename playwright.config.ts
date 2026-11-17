@@ -2,9 +2,9 @@ import { defineConfig } from "@playwright/test";
 import { assertNoSensitiveVariables, buildBrowserEnvironment, E2E_PORT } from "./e2e/server-env";
 import { resolveE2eTarget } from "./e2e/target-guard";
 
-// The browser tests write data (users, organizations, bookings, payments). They run only against a DISPOSABLE
-// Supabase: the local stack from `supabase start`, or one remote host named on purpose in E2E_ALLOWED_HOST.
-// There are no defaults: a missing, ambiguous or production address stops the run before anything starts
+// The browser tests write data (users, organizations, bookings, payments). They run only against the LOCAL Supabase
+// stack from `supabase start` (localhost or 127.0.0.1); no setting allows a remote host (ADR 0026).
+// There are no defaults: a missing, ambiguous, remote or production address stops the run before anything starts
 // (see e2e/target-guard.ts). Hosts use *.localhost, which browsers resolve to this machine.
 const port = E2E_PORT;
 const { url: supabaseUrl, key: publishableKey } = resolveE2eTarget(process.env);

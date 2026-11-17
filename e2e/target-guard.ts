@@ -1,19 +1,16 @@
 /**
- * Where the browser tests may run. They create users, organizations, bookings and payments, so they must only ever
- * touch a DISPOSABLE Supabase: the local stack (`supabase start`) or one remote host named on purpose.
+ * Where the browser tests may run. They create users, organizations, bookings and payments, so they only ever touch the
+ * LOCAL Supabase stack (`supabase start`): `localhost` or `127.0.0.1`, over http or https, on any port. There is no setting
+ * that allows a remote host (ADR 0026: staging is local). The former E2E_ALLOWED_HOST is gone and is refused if it is still set.
  *
- * Fail closed: anything missing, malformed or ambiguous is refused, nothing falls back to a default, and the
- * production domains are refused whatever else is configured (E2E_ALLOWED_HOST cannot allow them).
+ * Fail closed: anything missing, malformed or ambiguous is refused, nothing falls back to a default, and the production
+ * domains are refused first, with their own message, whatever else is configured.
  */
 
 /** The production site and the production Supabase project. Every subdomain of them is production too. */
 export const PRODUCTION_DOMAINS = ["lagunear.com.ar", "eghvgpkjcjdfhjpoiftl.supabase.co"] as const;
-/** The only hosts accepted without being named. Exact match: no look-alikes, no other 127.x address. */
+/** The only hosts accepted. Exact match: no look-alikes, no other 127.x address, no IPv6. */
 export const LOOPBACK_HOSTS = ["localhost", "127.0.0.1"] as const;
-
-// A bare lowercase hostname with at least one dot: no scheme, port, path, wildcard, underscore or trailing dot.
-const REMOTE_HOSTNAME = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
-const IPV4_LITERAL = /^\d{1,3}(\.\d{1,3}){3}$/;
 
 export type E2eTarget = { url: string; key: string };
 
@@ -39,15 +36,8 @@ function refuse(reason: string): never {
   throw new Error(`E2E refused: ${reason}`);
 }
 
-/** Validates E2E_ALLOWED_HOST on its own: it must be a plain remote hostname, and never a production one. */
-function validatedAllowedHost(value: string | undefined): string | null {
-  if (value === undefined || value === "") return null;
-  if (!REMOTE_HOSTNAME.test(value) || IPV4_LITERAL.test(value)) {
-    refuse("E2E_ALLOWED_HOST must be a plain lowercase hostname (for example db.example.com): no scheme, port, path, wildcard or IP address.");
-  }
-  if (isProductionHost(value)) refuse(`E2E_ALLOWED_HOST names ${value}, a production host. Production can never be allowed.`);
-  return value;
-}
+/** The setting that used to allow one remote host. Removed: keeping it silently ignored would let someone believe it still works. */
+const REMOVED_REMOTE_SETTING = "E2E_ALLOWED_HOST";
 
 export function resolveE2eTarget(env: Record<string, string | undefined>): E2eTarget {
   const rawUrl = env.NEXT_PUBLIC_SUPABASE_URL;
@@ -74,13 +64,11 @@ export function resolveE2eTarget(env: Record<string, string | undefined>): E2eTa
   const host = parsed.hostname;
   // Production first and unconditionally: no setting below can override it.
   if (isProductionHost(host)) refuse(`${host} is a production host. The browser tests write data and are never run against it.`);
-  const allowedHost = validatedAllowedHost(env.E2E_ALLOWED_HOST);
-
-  if ((LOOPBACK_HOSTS as readonly string[]).includes(host)) return { url: parsed.origin, key };
-
-  if (!allowedHost || host !== allowedHost) {
-    refuse(`${host} is neither localhost nor 127.0.0.1. To use a disposable remote project, name its exact host in E2E_ALLOWED_HOST.`);
+  if (env[REMOVED_REMOTE_SETTING]) {
+    refuse(`${REMOVED_REMOTE_SETTING} no longer exists: the browser tests only run against the local Supabase (supabase start). Unset it.`);
   }
-  if (parsed.protocol !== "https:") refuse("a remote Supabase must be reached over https.");
+  if (!(LOOPBACK_HOSTS as readonly string[]).includes(host)) {
+    refuse(`${host} is neither localhost nor 127.0.0.1. The browser tests only run against the local Supabase (supabase start); no setting allows a remote host.`);
+  }
   return { url: parsed.origin, key };
 }

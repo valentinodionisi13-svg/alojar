@@ -43,14 +43,19 @@ const base = (extra: Record<string, string>) => ({
 describe("buildRunnerEnvironment", () => {
   it("keeps plumbing, the Playwright/E2E settings and the target, and nothing else", () => {
     const env = buildRunnerEnvironment(
-      { ...shell(), CI: "true", E2E_CHROMIUM: "1", E2E_ALLOWED_HOST: "db.example.com", LANG: "en_US.UTF-8", DISPLAY: ":0", FORCE_COLOR: "1", EMPTY_ONE: "" },
+      { ...shell(), CI: "true", E2E_CHROMIUM: "1", LANG: "en_US.UTF-8", DISPLAY: ":0", FORCE_COLOR: "1", EMPTY_ONE: "" },
       { url: "http://127.0.0.1:1111", key: "sb_publishable_k" },
     );
     expect(Object.keys(env).sort()).toEqual(
-      ["CI", "DISPLAY", "E2E_ALLOWED_HOST", "E2E_CHROMIUM", "FORCE_COLOR", "HOME", "LANG", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_SUPABASE_URL", "PATH", ...(process.env.PLAYWRIGHT_BROWSERS_PATH ? ["PLAYWRIGHT_BROWSERS_PATH"] : [])].sort(),
+      ["CI", "DISPLAY", "E2E_CHROMIUM", "FORCE_COLOR", "HOME", "LANG", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_SUPABASE_URL", "PATH", ...(process.env.PLAYWRIGHT_BROWSERS_PATH ? ["PLAYWRIGHT_BROWSERS_PATH"] : [])].sort(),
     );
     expect(env.NEXT_PUBLIC_SUPABASE_URL).toBe("http://127.0.0.1:1111"); // the validated target wins over whatever the shell said
     expect(env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY).toBe("sb_publishable_k");
+  });
+
+  it("does not forward E2E_ALLOWED_HOST (the removed remote-host setting): there is no way to carry it to the runner", () => {
+    const env = buildRunnerEnvironment({ ...shell(), E2E_ALLOWED_HOST: "db.example.com" }, { url: "http://127.0.0.1:1111", key: "sb_publishable_k" });
+    expect(Object.keys(env)).not.toContain("E2E_ALLOWED_HOST");
   });
 
   it("carries no canary, no unknown variable, no NODE_OPTIONS and no other PLAYWRIGHT_* setting (some are service tokens)", () => {
@@ -75,7 +80,7 @@ describe("the detector of credentials", () => {
   });
 
   it.each([
-    "PATH", "HOME", "LANG", "CI", "E2E_ALLOWED_HOST", "E2E_CHROMIUM", "PLAYWRIGHT_BROWSERS_PATH", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+    "PATH", "HOME", "LANG", "CI", "E2E_CHROMIUM", "PLAYWRIGHT_BROWSERS_PATH", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
     "NEXT_PUBLIC_SUPABASE_URL", "MAX_THINKING_TOKENS", "TOKENIZER_MODE", "KEYBOARD_LAYOUT", "SECRETARY_NAME", "NODE_ENV",
   ])("does not flag %s", (name) => {
     expect(sensitiveVariablesIn({ [name]: "x" })).toEqual([]);
