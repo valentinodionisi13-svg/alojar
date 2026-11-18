@@ -381,6 +381,12 @@ describe("scripts/test-db.sh and supabase/tests/seed_guards.sh", () => {
   });
 });
 
+// Each of these tests starts seed_guards.sh (bash + tsx) up to four times, and one of those runs makes about 40 calls to the fake
+// psql. That takes 2.6 to 3.8 seconds on a development machine, close to Vitest's default limit of 5 s, and on a slower, busier CI
+// runner it went over (the first run in GitHub Actions timed out at 5000 ms). The scenarios and assertions are unchanged: the only
+// difference is that each of these tests is now allowed to take up to 30 seconds.
+const PROCESS_TEST_TIMEOUT_MS = 30_000;
+
 describe("supabase/tests/seed_guards.sh end to end with a fake psql (no database, nothing is executed)", () => {
   // The fake records the connection URL of every call (psql's first argument) and answers only the few queries the suite
   // needs to get past its preparation, from fixtures. Everything else succeeds silently. The suite then reports many
@@ -424,7 +430,7 @@ exit 0
   // recognized as the original one.
   const RAW = "POSTGRES://app:pw@localhost:5432/postgres?sslmode=disable";
 
-  it("every connection goes to the same local server, through a rebuilt URL, and never through the original one", () => {
+  it("every connection goes to the same local server, through a rebuilt URL, and never through the original one", { timeout: PROCESS_TEST_TIMEOUT_MS }, () => {
     const { urls } = seedGuards([RAW]);
     expect(urls.length).toBeGreaterThan(40); // the suite got well past its preparation: a lot of connections were observed
     expect(urls).not.toContain(RAW);
@@ -445,7 +451,7 @@ exit 0
     expect(urls.some((u) => u.startsWith("postgres://app:pw@localhost:5432/postgres?sslmode=disable"))).toBe(true);
   });
 
-  it("an IPv6 loopback and a percent-encoded password keep the same destination in every derived URL", () => {
+  it("an IPv6 loopback and a percent-encoded password keep the same destination in every derived URL", { timeout: PROCESS_TEST_TIMEOUT_MS }, () => {
     const { urls } = seedGuards(["postgresql://app:p%40w@[::1]:54322/postgres"]);
     expect(urls.length).toBeGreaterThan(40);
     for (const u of urls) {
@@ -456,7 +462,7 @@ exit 0
     }
   });
 
-  it("the arguments of the script cannot alter the host, the port or the options of any URL", () => {
+  it("the arguments of the script cannot alter the host, the port or the options of any URL", { timeout: PROCESS_TEST_TIMEOUT_MS }, () => {
     // The second argument (template database) is the only free text the script takes besides the URL.
     const { urls } = seedGuards(["postgres://app:pw@127.0.0.1:54322/postgres", "x?host=evil.example.com&port=1/../y"]);
     expect(urls.length).toBeGreaterThan(5);
@@ -468,7 +474,7 @@ exit 0
     }
   });
 
-  it("PostgreSQL variables of the shell cannot move a connection: a redirecting one stops the script, a harmless one changes nothing", () => {
+  it("PostgreSQL variables of the shell cannot move a connection: a redirecting one stops the script, a harmless one changes nothing", { timeout: PROCESS_TEST_TIMEOUT_MS }, () => {
     for (const name of ["PGHOSTADDR", "PGSERVICE", "PGSERVICEFILE"]) {
       const { result, urls } = seedGuards([RAW], { [name]: "anything" });
       expect(result.status, name).not.toBe(0);
