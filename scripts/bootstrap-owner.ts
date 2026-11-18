@@ -1,31 +1,28 @@
 /**
- * One-time registration of the platform owner.
+ * Registration of the platform owner: CHECKS the person and PREPARES the statement. It never writes.
  *
- *   PLATFORM_OWNER_USER_ID=<auth user id> npm run bootstrap-owner
+ *   PLATFORM_OWNER_USER_ID=<auth user id> PLATFORM_OWNER_EXPECTED_PROJECT_REF=<project ref> npm run bootstrap-owner
  *
- * The owner is identified by user id, never by email. The database accepts a
- * single row: running this twice fails. Changing the owner afterwards is a
- * deliberate, direct database operation.
+ * It first identifies the Supabase project the URL points to (host and project ref, never the full URL) and refuses unless
+ * the operator confirmed that same project ref in PLATFORM_OWNER_EXPECTED_PROJECT_REF. The expected ref is typed apart from
+ * the URL, from the Supabase dashboard (Project Settings → General → Reference ID): it is never inferred from the URL. The
+ * check runs before any request, so a wrong or unconfirmed target is never even asked about the user.
+ *
+ * The service-role key is used only for the Auth admin lookup (who is this user, and does it have a verified TOTP
+ * factor). It is never used to touch a table: the helper in bootstrap-owner-core.ts is handed `supabase.auth.admin`
+ * and nothing else. The last step is a deliberate, direct database operation: paste the printed statement in the
+ * Supabase SQL editor, which runs as postgres. platform_owner accepts a single row, written once. The owner is
+ * identified by user id, never by email. Changing the owner afterwards is the same kind of direct operation.
  */
 import { createClient } from "@supabase/supabase-js";
+import { describePreparation, prepareOwnerRegistration, readEnvironment, verifyTargetProject } from "./bootstrap-owner-core";
 
 async function main() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const secret = process.env.SUPABASE_SECRET_KEY;
-  const userId = process.env.PLATFORM_OWNER_USER_ID;
-  if (!url || !secret || !userId) {
-    throw new Error("Set NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY and PLATFORM_OWNER_USER_ID.");
-  }
+  const { url, secret, userId, expectedRef } = readEnvironment(process.env);
+  const project = verifyTargetProject(url, expectedRef); // refuses before any request is made
   const supabase = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
-
-  const { data: found, error: lookupError } = await supabase.auth.admin.getUserById(userId);
-  if (lookupError || !found.user) throw new Error("No auth user with that id.");
-  const hasMfa = (found.user.factors ?? []).some((f) => f.status === "verified");
-  if (!hasMfa) throw new Error("Enroll and verify an MFA factor for this user before registering it as owner.");
-
-  const { error } = await supabase.from("platform_owner").insert({ user_id: userId });
-  if (error) throw new Error(`Could not register the owner: ${error.message}`);
-  console.log("Platform owner registered.");
+  const checkedId = await prepareOwnerRegistration(userId, supabase.auth.admin);
+  console.log(describePreparation(checkedId, project));
 }
 
 main().catch((error) => {
