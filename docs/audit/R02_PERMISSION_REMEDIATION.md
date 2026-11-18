@@ -1,9 +1,39 @@
 # R-02 — Plan de corrección de permisos de tablas
 
-**Estado: BORRADOR. La migración de este documento NO se ejecutó, ni en producción ni en ninguna base de prueba.** Fecha: 2026-11-17 · Rama: `claude/lagunear-project-audit-41vuae`.
+**Estado (2026-11-18): IMPLEMENTADO LOCALMENTE, SIN COMMIT, NADA APLICADO EN PRODUCCIÓN.** Las seis migraciones (M1, M1b, M2, M3a, M3b y M2b) están escritas en `supabase/migrations`; D17 fue aprobada. Aplicarlas en producción no está autorizado: cada una requiere tu aprobación explícita, una por vez.
 Depende de: `AUDITORIA_INTEGRAL_LAGUNEAR.md` (hallazgo R-02). Se ejecuta recién en la Fase C, con tu aprobación explícita.
 
 > **Actualización M3 (2026-11-18):** donde este documento dice "staging", léase el staging vigente según `docs/decisions/0026-staging-and-release-flow.md`: **Supabase local con los permisos por defecto + CI/E2E**. No existe un staging alojado ni un segundo proyecto de Supabase. Las migraciones de producción se aplican a mano, de a una y con tu aprobación. Las decisiones técnicas y de seguridad de R-02 (qué se revoca, qué se vuelve a otorgar, M2, el trigger, las pruebas) **no cambian**.
+
+## 0. Estado real de cada pieza (2026-11-18)
+
+Esta sección manda sobre el resto del documento.
+
+| Pieza | Archivo | Estado |
+| --- | --- | --- |
+| **M1**: permisos mínimos de las 9 tablas y cierre de las secuencias existentes (D13) | `supabase/migrations/20261118000001_restore_table_privileges.sql` | Escrita y probada en local. **No aplicada en producción** |
+| **M1b**: guarda de `guests.guest_account_id` (trigger) | `supabase/migrations/20261118000002_guard_guest_account_link.sql` | Ídem |
+| **M2**: privilegios por defecto de `anon`, `authenticated` y `PUBLIC` | `supabase/migrations/20261118000003_lock_default_privileges.sql` | Ídem |
+| **M3a**: lecturas mínimas de `service_role` (D16), por columna | `supabase/migrations/20261118000004_service_role_minimum_grants.sql` | Ídem. Aditiva |
+| **M3b**: quitar a `service_role` lo que el código no usa (D17) | `supabase/migrations/20261118000005_service_role_revoke_excess.sql` | Escrita y probada en local. **No aplicada en producción**. Exige M3a |
+| **M2b**: objetos futuros cerrados también para `service_role` (D17) | `supabase/migrations/20261118000006_service_role_closed_defaults.sql` | Ídem. Se aplica después de M3b |
+| Reversas de las seis | `supabase/reversals/R_*.sql` | Probadas en local contra una instantánea completa del catálogo |
+| Pruebas (`phase8`, `phase9`, privilegios por defecto de Supabase, `scripts/test-db.sh`, `scripts/r02-migrations.test.ts`) | `supabase/tests/`, `scripts/` | Incorporadas y pasando (sección 9) |
+
+**Decisiones aprobadas:** **D13** (secuencias), **D16** (permisos mínimos y explícitos de `service_role`, en migración separada) y **D17** (M3b y M2b forman parte de la remediación). Las propuestas que vivían en `supabase/proposed/d17` pasaron a ser migraciones y esa carpeta se retiró después de comprobar que su SQL quedó íntegramente trasladado. **D14** queda como está: se mantiene la actualización de `full_name`, `phone` y `email` en `guests`.
+
+**Dependencias.** Orden: M1, M1b, M2, M3a, M3b, M2b. M3b exige M3a, porque vuelve a otorgar sus permisos; M2b se aplica después de M3b. Nada se aplica a producción: ADR 0026 (las migraciones de producción se aplican a mano, de a una, con tu aprobación, y no se toca el historial de `alojar-dev`).
+
+**Estado actual frente a estado objetivo.**
+
+| Aspecto | Hoy en producción | Tras M1, M1b, M2, M3a | Tras además M3b y M2b |
+| --- | --- | --- | --- |
+| `anon` y `authenticated` sobre las 9 tablas | Todo, con `TRUNCATE` | Solo lo mínimo, por columna | Igual |
+| Secuencias | Abiertas a `anon` y `authenticated` | Cerradas | Igual |
+| `guests.guest_account_id` | Sin barrera efectiva | Permiso por columna más trigger | Igual |
+| Tablas, secuencias y funciones futuras de `anon`, `authenticated`, `PUBLIC` | Abiertas por defecto | Cerradas por defecto | Igual |
+| `service_role` | Todo, por los defaults de Supabase | Igual, pero con sus lecturas declaradas explícitamente | Solo lo que el código usa; objetos nuevos cerrados |
+| Dependencia de los defaults de Supabase | Total | Ya no hace falta para lo que el código necesita | Ninguna |
 
 ## 1. Resumen para el dueño del producto
 
@@ -15,7 +45,7 @@ Depende de: `AUDITORIA_INTEGRAL_LAGUNEAR.md` (hallazgo R-02). Se ejecuta recién
 
 **Qué propongo.** Una migración que (1) quita esos permisos, (2) devuelve exactamente los que las migraciones originales querían, (3) cambia el comportamiento por defecto para que no vuelva a pasar con tablas futuras, y (4) agrega un seguro para una columna delicada (`guests.guest_account_id`). Más pruebas nuevas que reproducen los permisos reales de Supabase.
 
-**Qué te pido.** Aprobación del plan, y cuatro decisiones (sección 11). Recomiendo no aplicar nada en producción antes de verificarlo en el staging vigente (Supabase local con los permisos por defecto + CI/E2E) y de tener un backup.
+**Qué te pido.** Revisar lo implementado y decidir, por separado, su aplicación en producción y D17 (sección 11). Recomiendo no aplicar nada en producción antes de verificarlo en el staging vigente (Supabase local con los permisos por defecto + CI/E2E) y de tener un backup.
 
 ## 2. Evidencia (cómo lo comprobé)
 
@@ -55,7 +85,7 @@ Origen de los "mínimos": migraciones 7 (`unit_types`, `units`, `rates`, `unit_o
 | --- | --- | --- |
 | `anon` | Visitante sin sesión. La app lo usa solo para tres funciones públicas (`site_content`, `site_quote`, `site_booking_lookup`), ✅ verificado en el código | **Pierde todo acceso directo a las 9 tablas.** Esas tres funciones siguen andando: corren con los permisos de su dueño (`SECURITY DEFINER`) |
 | `authenticated` | Usuario con sesión (panel y huésped) | Queda con los permisos originales. Las pantallas siguen funcionando porque solo escriben columnas que están en la lista (sección 6) |
-| `service_role` | Clave de servidor (checkout, webhook, cron) | **Sin cambios** |
+| `service_role` | Clave de servidor (checkout, webhook, cron) | M1 y M2 **no lo cambian**. M3a le agrega lecturas explícitas y M3b (D17, aprobada) le quita lo que el código no usa. Hoy depende de los privilegios por defecto de Supabase: las tablas creadas después de la migración 3 nunca se le otorgaron explícitamente (la prueba `phase9` lo muestra) |
 | `postgres` (dueño) y SQL editor del panel de Supabase | Administración | **Sin cambios** |
 | Funciones `SECURITY DEFINER` (reservas, pagos, disponibilidad) | Escriben las tablas en nombre del usuario | **Sin cambios**: usan los permisos del dueño |
 | Triggers de auditoría e integridad | Internos | **Sin cambios** |
@@ -65,14 +95,15 @@ Origen de los "mínimos": migraciones 7 (`unit_types`, `units`, `rates`, `unit_o
 
 **Qué es.** Es la regla que dice "toda tabla nueva en `public` nace con estos permisos". Hoy dice "dárselos todos a `anon`, `authenticated` y `service_role`". Mientras no se cambie, **cada tabla nueva repite el problema** si alguien olvida el `revoke`.
 
-**Propuesta (migración separada, M2).**
+**M2 (migración separada, `20261118000003`): escrita y probada en local; no aplicada en producción, pendiente de tu aprobación.**
 
-- Quitar a `anon` y `authenticated` los permisos por defecto sobre **tablas** nuevas del dueño `postgres` en `public`.
-- Quitar a `anon`, `authenticated` y `PUBLIC` el `EXECUTE` por defecto sobre **funciones** nuevas (hoy todas las migraciones lo revocan a mano con `revoke all on function … from public, anon`).
-- **No tocar** `service_role`.
-- **Secuencias:** dejarlas como están. Hoy solo hay una identidad (`audit_log`) y no depende de estos permisos. Decisión opcional (D13).
+- Quitar a `anon` y `authenticated` los permisos por defecto sobre **tablas**, **secuencias** y **funciones** nuevas del dueño `postgres` en `public` (una sentencia por tipo de objeto: `ALTER DEFAULT PRIVILEGES` acepta un solo tipo por vez).
+- **`PUBLIC` y `EXECUTE`:** PostgreSQL da `EXECUTE` sobre toda función nueva a `PUBLIC` por defecto. Un `REVOKE` por esquema **no lo quita**; solo lo quita la forma **global** (sin `IN SCHEMA`): `alter default privileges for role postgres revoke execute on functions from public`. La versión anterior de este documento usaba solo la forma por esquema y **no cerraba** ese permiso.
+- **Extensiones:** la forma global también alcanzaría a las extensiones que se instalen después, así que se agrega una excepción solo para el esquema `extensions`.
+- **Secuencias (D13, aprobado):** se revocan a `anon` y `authenticated`, tanto las existentes (en M1) como, si se confirma el alcance, las futuras (en M2). Hoy solo hay una identidad (`audit_log`), escrita por triggers `SECURITY DEFINER`.
+- **`service_role`:** M2 no lo toca. Cerrarle también los objetos nuevos es M2b, que depende de D17.
 
-**Alcance real.** Solo afecta a objetos que cree el rol `postgres` **después** del cambio. Los objetos existentes no cambian. Las entradas por defecto del rol `supabase_admin` (objetos internos de Supabase) no se tocan.
+**Alcance real.** Solo afecta a objetos que cree el rol `postgres` **después** del cambio. Los objetos existentes no cambian. Las entradas por defecto del rol `supabase_admin` (objetos internos de Supabase) no se tocan, y `postgres` no puede cambiarlas: si algún día un objeto de `public` lo creara `supabase_admin`, M2 no lo alcanzaría (la prueba P15 lo detectaría).
 
 **Efecto buscado.** Una tabla o función nueva sin `grant` explícito queda **cerrada** (falla segura) en vez de abierta. Las migraciones del repo ya otorgan de forma explícita, así que el flujo normal no cambia.
 
@@ -116,21 +147,20 @@ Resultado: **cada columna que el código escribe está en la lista mínima.** No
 | 7 | Error al aplicar en producción | Baja | Se verifica primero en el stack local y el CI (staging vigente, ADR 0026); backup previo; ventana tranquila (hoy casi no hay datos) |
 | 8 | Se necesita volver atrás | Muy baja | Migración de reversa en la sección 10; **no recomendada** porque reabre la exposición |
 
-## 7. Migración propuesta (BORRADOR — no ejecutar)
+## 7. SQL definitivo (los archivos son la fuente; esto es una copia)
 
-Archivos propuestos, con fecha de ejemplo (la real se fija al momento de ejecutar; siguen la convención `AAAAMMDD00000N_nombre.sql`):
+Cada archivo está en el repositorio, sin commit, y no se aplicó en producción. Si este texto y el archivo difieren, vale el archivo.
 
-- **M1** `20261118000001_restore_table_privileges.sql`: corrige las 9 tablas y agrega el seguro de `guests`.
-- **M2** `20261118000002_lock_default_privileges.sql`: cambia los permisos por defecto. Separada de M1 para aislar el riesgo y poder revertirla sola.
-
-### M1 — `20261118000001_restore_table_privileges.sql`
+### M1 — `supabase/migrations/20261118000001_restore_table_privileges.sql`
 
 ```sql
--- R-02: restore the table privileges the migrations intended.
--- Supabase grants every new table in public to anon and authenticated by default. Migration 3 revoked that once,
--- for the tables that existed then; the nine tables below were created later and kept the default grants.
--- REVOKE on a table also removes the column-level privileges, so everything is granted again right after.
--- Idempotent: running it twice leaves the same state.
+-- R-02, M1: restore the table privileges the earlier migrations intended, and close the existing sequences (decision D13).
+--
+-- Supabase grants every new table in public to anon and authenticated by default. Migration 3 revoked that once, for the
+-- tables that existed then; nine tables created later (migrations 7, 8, 9 and 14.2) kept the default grants.
+-- A REVOKE on a table also removes its column-level privileges, so what the migrations intended is granted again right after.
+-- RLS and every policy stay as they are: this only restores the second barrier.
+-- Idempotent: running it twice leaves the same state. Reversal: supabase/reversals/R_M1.sql.
 
 revoke all on table
   public.booking_nights, public.bookings, public.guests, public.payments,
@@ -163,9 +193,22 @@ grant select,
       delete
   on public.rates to authenticated;
 
--- Second barrier for guests.guest_account_id (links a guest row to a guest account).
--- Only the system may change it. SECURITY INVOKER on purpose: current_user must be the real caller.
--- SECURITY DEFINER functions and referential actions run as postgres and are allowed.
+-- The only sequence (audit_log identity) is written by SECURITY DEFINER triggers; API roles never need it.
+revoke all on all sequences in schema public from anon, authenticated;
+```
+
+### M1b — `supabase/migrations/20261118000002_guard_guest_account_link.sql`
+
+```sql
+-- R-02, M1b: second barrier for guests.guest_account_id (the link between a per-organization guest row and a guest account).
+--
+-- After M1 the column privilege already stops the API roles from changing it; this trigger is the barrier that remains if a
+-- table-wide UPDATE privilege ever comes back. Only the system may change the link.
+-- SECURITY INVOKER on purpose: current_user must be the real caller. SECURITY DEFINER functions (owner postgres, for example
+-- account_create_booking) and referential actions (ON DELETE SET NULL when an Auth user is deleted, which run as the table
+-- owner) are allowed.
+-- Reversal: supabase/reversals/R_M1b.sql.
+
 create or replace function private.guard_guest_account_link()
 returns trigger language plpgsql set search_path = '' as $$
 begin
@@ -180,29 +223,167 @@ drop trigger if exists guests_guard_account_link on public.guests;
 create trigger guests_guard_account_link
   before update of guest_account_id on public.guests
   for each row execute function private.guard_guest_account_link();
+
+-- A new function is executable by PUBLIC by PostgreSQL's built-in default: close it, like every other private function.
+-- Trigger functions need no EXECUTE at firing time (the privilege is checked when the trigger is created).
+revoke all on function private.guard_guest_account_link() from public, anon, authenticated;
 ```
 
-### M2 — `20261118000002_lock_default_privileges.sql`
+### M2 — `supabase/migrations/20261118000003_lock_default_privileges.sql`
 
 ```sql
--- R-02, part 2: a new table or function must NOT be open to anon/authenticated until a migration grants it.
--- Affects only objects created by role postgres after this runs. Existing objects are untouched.
--- service_role keeps its defaults.
+-- R-02, M2: a new table, sequence or function must NOT be open to anon, authenticated or PUBLIC until a migration grants it.
+--
+-- Affects only objects created by role postgres AFTER this runs; existing objects are untouched.
+-- PostgreSQL gives EXECUTE on every new function to PUBLIC by built-in default, and a schema-level REVOKE cannot remove it
+-- (tested): only the global form in (b) does. That form also covers extensions installed later by postgres, so (c) keeps the
+-- extensions schema reachable, as today.
+-- service_role is not touched here (its defaults are closed by M2b, 20261118000006, after M3b).
+-- Reversal: supabase/reversals/R_M2.sql.
 
-alter default privileges for role postgres in schema public
-  revoke all on tables from anon, authenticated;
+-- (a) Schema-level entries that Supabase adds for public: remove anon and authenticated.
+alter default privileges for role postgres in schema public revoke all on tables    from anon, authenticated;
+alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated;
+alter default privileges for role postgres in schema public revoke all on functions from anon, authenticated;
 
-alter default privileges for role postgres in schema public
-  revoke execute on functions from anon, authenticated, public;
+-- (b) PostgreSQL gives EXECUTE on every new function to PUBLIC by built-in default. A schema-level REVOKE cannot
+--     remove that (verified: functions stayed callable by anon and authenticated). Only the global form can.
+alter default privileges for role postgres revoke execute on functions from public;
 
--- Sequences are left as they are (decision D13).
+-- (c) The global form also covers extensions installed later by postgres: keep their functions reachable,
+--     as they are today, but only in the schema Supabase uses for extensions.
+alter default privileges for role postgres in schema extensions grant execute on functions to public;
 ```
 
-Notas sobre el borrador:
+### M3a — `supabase/migrations/20261118000004_service_role_minimum_grants.sql`
 
-- `current_user` dentro de un trigger `SECURITY INVOKER` es el rol que ejecuta la sentencia: `authenticated` para un usuario de la API, `postgres` dentro de una función `SECURITY DEFINER`. Las acciones de claves foráneas (`on delete set null` al borrar un usuario de Auth) corren con el dueño de la tabla. **Hay que probarlo** (sección 9).
-- Después de M1, el permiso por columna de `guests` (solo tres columnas) **ya impide** modificar `guest_account_id`. El trigger es una segunda barrera por si algún día vuelve a aparecer un permiso de tabla completo.
-- No se agrega ninguna política RLS nueva ni se modifica ninguna existente.
+```sql
+-- R-02, M3a (decision D16): explicit, minimal privileges for service_role, each one tied to a real operation of the code.
+--
+-- Until now service_role works only because Supabase's default privileges give it everything on every table created after
+-- migration 3: a project or a test database without those defaults has no way to read the payment tables the webhook and the
+-- paid-payment e-mail need. This migration states what the code really needs. It is ADDITIVE: on a database that still carries
+-- Supabase's defaults it changes nothing in practice (taking away the excess is M3b, 20261118000005, a separate migration).
+-- Idempotent. Reversal: supabase/reversals/R_M3a.sql.
+--
+-- The service-role client (src/lib/supabase/admin.ts) is used only by the Mercado Pago webhook, the hold-expiry cron, the
+-- checkout and the paid-payment e-mail. It reads tables only here, and writes only through SECURITY DEFINER functions
+-- (begin/finish_webhook_event, record_provider_payment, record_provider_refund, cancel_provider_link, checkout_prepare/attach/
+-- discard/release/rotate_tokens, expire_held_bookings), which already have their explicit EXECUTE grants (migrations 10, 11, 12).
+--
+-- Reads and the columns they touch (a column in a WHERE or a join needs SELECT as well):
+--   src/modules/payments/mercadopago/notifications.ts:61  payment_accounts: access_token_enc, filtered by provider and provider_user_id
+--   src/modules/payments/mercadopago/notifications.ts:81  payments: id, filtered by provider_payment_id
+--   src/modules/payments/paid-email.ts:25                 payment_links: booking_id, amount_minor, filtered by id
+--   src/modules/payments/paid-email.ts:36                 bookings with unit_types(name, properties(name)) and guests(full_name, email); PostgREST joins
+--                                                         on the composite keys (organization_id, property_id, unit_type_id) and (organization_id, guest_id)
+--   src/modules/payments/paid-email.ts:40                 payments: kind, amount_minor, filtered by booking_id
+-- Nothing else is granted: no refresh token, no checkout URL or provider order id, no payment reference or method.
+
+grant select (id, booking_id, amount_minor) on public.payment_links to service_role;
+
+grant select (id, booking_id, kind, amount_minor, provider_payment_id) on public.payments to service_role;
+
+grant select (id, organization_id, property_id, unit_type_id, guest_id, code, status, check_in, check_out, guests_count, total_minor, currency)
+  on public.bookings to service_role;
+
+grant select (id, organization_id, property_id, name) on public.unit_types to service_role;
+
+grant select (id, organization_id, name) on public.properties to service_role;
+
+grant select (id, organization_id, full_name, email) on public.guests to service_role;
+
+grant select (provider, provider_user_id, access_token_enc) on public.payment_accounts to service_role;
+```
+
+### M3b — `supabase/migrations/20261118000005_service_role_revoke_excess.sql`
+
+```sql
+-- R-02, M3b (decision D17, approved): take away from service_role what the code does not need.
+--
+-- A leaked service-role key (it bypasses RLS) could read and rewrite every table: ALL on 31 tables, the identity sequence, 53 functions
+-- in public and 43 of the 46 in private. After this it can do only what M3a grants plus the eleven functions below.
+--
+-- DEPENDS ON M3a (20261118000004): this file re-grants M3a's privileges because the REVOKE below also removes column-level ones.
+-- Apply it after M3a and before M2b (20261118000006). Reversal: supabase/reversals/R_M3b.sql (apply it BEFORE R_M3a).
+-- The code that used to need the broad privilege is already fixed: scripts/bootstrap-owner.ts used to insert into platform_owner with
+-- this key; it now only checks the account and prints the SQL for the operator to paste as postgres.
+--
+-- Every one of the eleven functions is SECURITY DEFINER with an empty search_path and owner postgres, so it calls the functions of
+-- private with its owner's rights.
+
+revoke all on all tables    in schema public from service_role;
+revoke all on all sequences in schema public from service_role;
+revoke execute on all functions in schema public from service_role;
+
+-- Private functions: they are called by the SECURITY DEFINER functions above (which run as their owner), by RLS policies (not
+-- evaluated for a role that bypasses RLS) and by triggers (EXECUTE is checked when the trigger is created, not when it fires).
+-- No column default calls one. The code never calls them with this key.
+revoke execute on all functions in schema private from service_role;
+
+-- re-grant exactly what M3a grants (the revoke above also removed the column privileges)
+grant select (id, booking_id, amount_minor) on public.payment_links to service_role;
+grant select (id, booking_id, kind, amount_minor, provider_payment_id) on public.payments to service_role;
+grant select (id, organization_id, property_id, unit_type_id, guest_id, code, status, check_in, check_out, guests_count, total_minor, currency)
+  on public.bookings to service_role;
+grant select (id, organization_id, property_id, name) on public.unit_types to service_role;
+grant select (id, organization_id, name) on public.properties to service_role;
+grant select (id, organization_id, full_name, email) on public.guests to service_role;
+grant select (provider, provider_user_id, access_token_enc) on public.payment_accounts to service_role;
+
+-- the functions the code calls with this key (by name, so the argument lists are not repeated)
+do $$
+declare f regprocedure;
+begin
+  for f in
+    select p.oid::regprocedure from pg_proc p
+     where p.pronamespace = 'public'::regnamespace
+       and p.proname in ('begin_webhook_event', 'finish_webhook_event', 'record_provider_payment', 'record_provider_refund',
+                         'cancel_provider_link', 'checkout_prepare', 'checkout_attach', 'checkout_discard',
+                         'checkout_release', 'checkout_rotate_tokens', 'expire_held_bookings')
+  loop
+    execute format('grant execute on function %s to service_role', f);
+  end loop;
+end $$;
+```
+
+### M2b — `supabase/migrations/20261118000006_service_role_closed_defaults.sql`
+
+```sql
+-- R-02, M2b (decision D17, approved): new tables, sequences and functions created by postgres in public are closed to service_role too
+-- until a migration grants them, like M2 does for anon and authenticated. Without this, M3b would be undone by the next table that
+-- someone creates.
+--
+-- DEPENDS ON M2 (20261118000003). Apply it after M3b (20261118000005): it only makes sense once service_role has been tightened.
+-- Consequence: a future migration that creates a table, sequence or function used by service_role must grant it explicitly.
+-- Reversal: supabase/reversals/R_M2b.sql.
+
+alter default privileges for role postgres in schema public revoke all on tables    from service_role;
+alter default privileges for role postgres in schema public revoke all on sequences from service_role;
+alter default privileges for role postgres in schema public revoke all on functions from service_role;
+```
+
+Notas:
+
+- Después de M1, el permiso por columna de `guests` (solo tres columnas) **ya impide** modificar `guest_account_id`. El trigger de M1b es una segunda barrera por si algún día vuelve a aparecer un permiso de tabla completo.
+- No se agrega ninguna política RLS nueva ni se modifica ninguna existente. No se toca la restricción anti-superposición ni la inmutabilidad de pagos.
+- **`private.site_media_org(text)`** (migración 14) es la única función de `private` ejecutable por `PUBLIC`. Es un parser puro de la ruta de un archivo que las políticas de Storage ejecutan como el usuario, y nunca se otorgó a `authenticated` por nombre. Cerrarla exigiría primero otorgarla explícitamente: no forma parte de R-02. Por eso, aun con M3b, `service_role` la alcanza vía `PUBLIC` (`phase9` lo declara).
+
+### Permisos que necesita cada flujo (cada uno justificado con código)
+
+| Flujo | Rol | Privilegios que usa | Dónde |
+| --- | --- | --- | --- |
+| Panel: alojamientos, tarifas | `authenticated` | `SELECT`; `INSERT` y `UPDATE` por columna en `unit_types`, `units`, `rates`; `DELETE` en `rates`; RLS por organización | `src/modules/accommodations/actions.ts` |
+| Panel: reservas, pagos, calendario, plataforma | `authenticated` | `SELECT` en `bookings`, `booking_nights`, `payments`, `unit_occupancy`, `platform_organization_notes`; el resto, por funciones `SECURITY DEFINER` | `src/modules/bookings`, `payments`, `platform` |
+| Sitio público (consulta y cotización) | `anon` | `EXECUTE` de `site_content`, `site_quote`, `site_booking_lookup`; ningún permiso de tabla | `src/modules/sites/public-data.ts`, `lookup-actions.ts` |
+| Cuentas de huéspedes | `authenticated` | `EXECUTE` de `create_guest_account`, `account_create_booking`, `my_guest_bookings`, `my_guest_booking`; `guest_accounts` `SELECT` y `UPDATE` de tres columnas; `guest_account_id` solo lo cambian funciones del dueño y la acción referencial | `src/modules/guest-accounts`, `sites/booking-actions.ts` |
+| Checkout | `service_role` | `EXECUTE` de `checkout_prepare`, `checkout_attach`, `checkout_discard`, `checkout_release`, `checkout_rotate_tokens` | `src/modules/sites/checkout.ts`, `checkout-server.ts` |
+| Webhook de Mercado Pago | `service_role` | `EXECUTE` de `begin_webhook_event`, `finish_webhook_event`, `record_provider_payment`, `record_provider_refund`, `cancel_provider_link`; `SELECT` de `payment_accounts(provider, provider_user_id, access_token_enc)` y `payments(id, provider_payment_id)` | `src/modules/payments/mercadopago/notifications.ts:50-102` |
+| Mail de pago recibido | `service_role` | `SELECT` por columna de `payment_links`, `bookings`, `unit_types`, `properties`, `guests`, `payments` (las que PostgREST necesita para los joins) | `src/modules/payments/paid-email.ts:25-40` |
+| Cron de vencimiento de reservas | `service_role` | `EXECUTE` de `expire_held_bookings` | `src/app/api/cron/expire-holds/route.ts` |
+| Migraciones, editor SQL, tareas manuales | `postgres` | Dueño de todo | — |
+
+Nada más usa `service_role`: las 11 funciones son `SECURITY DEFINER` con `search_path` vacío y dueño `postgres`, y llaman a las funciones de `private` con los permisos de su dueño. Por eso a `service_role` no le hace falta ninguna función de `private` (las 43 de 46 que hoy puede ejecutar) y M3b se las quita.
 
 ## 8. Verificación posterior a la aplicación (solo lectura)
 
@@ -240,93 +421,161 @@ join pg_namespace n on n.oid = d.defaclnamespace
 where n.nspname = 'public' and r.rolname = 'postgres' order by 2;
 ```
 
-Esperado: en `r` (tablas) y `f` (funciones), las listas **ya no incluyen** `anon` ni `authenticated`; `service_role` sigue.
+Esperado tras M2: en `r` (tablas), `S` (secuencias) y `f` (funciones), las listas **ya no incluyen** `anon` ni `authenticated`, y existe una entrada **global** (sin esquema) que quita `EXECUTE` de `PUBLIC`. Tras M2b, tampoco `service_role` conserva defaults: la lista del rol `postgres` en `public` queda solo con `postgres` (verificado en la pila local). Antes de M2b, `service_role` sigue con los suyos. Límite verificado en Supabase local real: existen también entradas por defecto del rol `supabase_admin` en `public`, que `postgres` no puede modificar; hoy no existe ningún objeto creado por ese rol en `public`, y la prueba P15 lo detectaría.
 
 **Humo funcional manual** (con tu sesión del panel, primero en el stack local): iniciar sesión; abrir Alojamientos; crear un tipo, una unidad y una tarifa; editar la tarifa base; crear y borrar una tarifa de temporada; abrir el calendario; abrir Reservas y el detalle de una; ver pagos de una reserva; entrar a `admin.` y abrir una organización con sus notas privadas.
 
-## 9. Pruebas que reproducen los permisos reales de Supabase
+## 9. Pruebas
 
-**Por qué hacen falta.** Las 713 comprobaciones actuales pasan porque `supabase/tests/00_local_supabase_stub.sql` crea los roles sin los permisos por defecto de Supabase. Es una prueba de un mundo que no existe en producción.
+### 9.1 Qué hay en el repositorio (sin commit)
 
-### 9.1 Cambios de infraestructura de pruebas (propuestos; son cambios de código de pruebas, requieren aprobación)
+| Archivo | Qué es |
+| --- | --- |
+| `supabase/tests/00_supabase_default_privileges.sql` | Reproduce los privilegios por defecto que Supabase configura en `public` (tablas, secuencias y funciones para `anon`, `authenticated` y `service_role`; sin entradas globales, así que `PUBLIC` conserva `EXECUTE`) |
+| `supabase/tests/phase8_privileges.sql` | 99 comprobaciones de `anon`, `authenticated` y `PUBLIC`: tablas, columnas, funciones, secuencias, esquemas, el trigger de `guests`, los objetos futuros (tablas, secuencias, funciones), el acceso de Storage y las réplicas de lo que hace el panel |
+| `supabase/tests/phase9_service_role.sql` | `service_role`: S1 (lo que el código hace, con sus 11 funciones), K (la brecha antes de M3b, solo en `until_m3a`) y S2 (todo lo demás cerrado, en `complete` y `nodefaults`) |
+| `supabase/tests/lib/privilege_snapshot.sql` | Instantánea completa del catálogo (privilegios, defaults, triggers, funciones, políticas) para comparar las reversas |
+| `scripts/test-db.sh` | Ejecuta los seis escenarios de abajo; carga los privilegios por defecto **antes** de las migraciones y se niega a continuar si faltan |
+| `scripts/r02-migrations.test.ts` | Guardas estáticas (corren con `npm test`): hash de las 19 migraciones anteriores, las seis nuevas en orden y con su reversa, el runner lista los mismos archivos, ningún `grant all`, nada para `anon` ni `PUBLIC` salvo una excepción documentada, y `service_role` solo con `SELECT` por columna y `EXECUTE` |
 
-| Cambio | Archivo | Qué hace |
+Cada prueba SQL corre en una transacción que termina con `rollback`; el script usa bases descartables, solo acepta servidores locales y mantiene `ON_ERROR_STOP`.
+
+### 9.2 Escenarios de `scripts/test-db.sh` y su resultado
+
+Ejecutado el 2026-11-18 en PostgreSQL 17.12 local, salida 0, en poco más de un minuto.
+
+| Escenario | Qué prueba | Resultado |
 | --- | --- | --- |
-| Agregar los permisos por defecto de Supabase **antes** de las migraciones | nuevo `supabase/tests/00_supabase_default_privileges.sql` (se carga justo después del stub) | `alter default privileges in schema public grant all on tables, functions, sequences to anon, authenticated, service_role` |
-| Ejecutarlo en el flujo | `scripts/test-db.sh` | Una línea más, entre el stub y las migraciones |
-| Nuevas pruebas de permisos | nuevo `supabase/tests/phase8_privileges.sql` | Lista de abajo |
+| 1. complete | Las seis migraciones sobre una base con los defaults de Supabase: `phase1` a `phase9` y los cargadores | 713 comprobaciones existentes, `phase8` 99, `phase9` 73 (S1 y S2), `seed_guards` 161: todas pasan |
+| 2. until_m3a | Solo M1, M1b, M2 y M3a (el estado intermedio por el que pasaría producción si se aplican de a una) | `phase1` a `phase8` pasan (713 y 99); `phase9` 20 (S1 más K) |
+| 3. control | Las migraciones **anteriores** a R-02, mismos defaults: `phase8` **debe fallar** | Falla como debe (41 pasan, 58 fallan). Si pasara, el script falla: las pruebas ya no detectarían R-02 |
+| 4. nodefaults | Las seis migraciones **sin** los defaults de Supabase: lo que el diseño garantiza por sí solo | `phase8` 99 y `phase9` 73 pasan |
+| 5. reversas | Cada migración hacia adelante, cada reversa hacia atrás, comparando la instantánea del catálogo; ida, vuelta e ida; aplicar dos veces | 14 comprobaciones pasan |
+| 6. mutaciones | 16 copias deliberadamente rotas: cada una debe hacer fallar su archivo en la comprobación esperada | Las 16 detectadas |
 
-El CI (`npm run test:db`) las toma sin cambios en `ci.yml`.
+Las 16 mutaciones: `TRUNCATE` en `rates`, `UPDATE` completo en `guests`, sin el trigger de `guest_account_id`, `EXECUTE` de `checkout_prepare` para `anon`, `SELECT` en `payments` para `anon`, defaults abiertos de tablas a `anon`, de funciones a `PUBLIC` y de secuencias a `authenticated`, la función de Storage sin acceso para `authenticated`, `service_role` sin una columna que necesita (sin los defaults de Supabase), `service_role` que vuelve a leer el token de refresco, que gana una función del código no usada o una función de `private`, que pierde una de las 11 funciones, tablas nuevas abiertas a `service_role` (M2b deshecha) y, en el estado intermedio, `service_role` que pierde una tabla que M3b todavía no le quita.
 
-### 9.2 Pruebas (nuevas, a escribir)
+**Qué se prueba en cada estado.** Antes de M2b (`until_m3a`), `phase8` P11b, P11d y P12c afirman que `service_role` conserva los defaults en objetos nuevos; después (`complete`, `nodefaults`) afirman que quedan cerrados. `phase9` S2 se afirma donde M3b está aplicada; en `until_m3a` las comprobaciones K declaran la brecha de ese estado. Ninguna prueba se omitió ni se redujo para lograr el verde: `phase8` pasó de 96 a 99 comprobaciones y `phase9` conserva sus 73.
 
-| ID | Qué verifica | Resultado esperado |
-| --- | --- | --- |
-| P1 | `anon` no tiene **ningún** permiso de tabla en `public` (catálogo) | 0 filas |
-| P2 | Los permisos de tabla de `authenticated` en `public` coinciden **exactamente** con una lista permitida (tabla, permiso), en ambos sentidos | Diferencia vacía |
-| P3 | Permisos por columna de `guests`, `unit_types`, `units`, `rates` = los de la sección 3 | Iguales |
-| P4 | Para cada una de las 9 tablas, `anon` hace `select` → `permission denied` | Pasa (hoy da 0 filas) |
-| P5 | Para cada una de las 9 tablas, `authenticated` no puede `insert`/`update`/`delete` directo donde no corresponde | `permission denied` |
-| P6 | `authenticated` **no** puede `truncate` ninguna de las 9 | `permission denied` |
-| P7 | `authenticated` no puede actualizar `guests.guest_account_id` (permiso por columna) | `permission denied` |
-| P8 | **Con un permiso de tabla completo concedido artificialmente** (dentro de la prueba, con rollback), el trigger igual rechaza el cambio de `guest_account_id` | Error `guest_account_link_is_managed_by_the_system` |
-| P9 | `account_create_booking` sigue vinculando la cuenta (función `SECURITY DEFINER`) | Pasa (ya cubierto por `phase7`; se mantiene) |
-| P10 | Borrar el usuario de Auth de una cuenta de huésped pone `guest_account_id` en `NULL` sin que el trigger lo bloquee | Pasa |
-| P11 | Una tabla de prueba creada **después** de M2 no queda con permisos para `anon` ni `authenticated` (se crea y se borra dentro de la prueba) | 0 filas |
-| P12 | Una función de prueba creada después de M2 no es ejecutable por `anon` ni `PUBLIC` | `false` |
-| P13 | Las 3 funciones públicas (`site_content`, `site_quote`, `site_booking_lookup`) siguen ejecutables por `anon` | `true` |
-| P14 | Las funciones solo de servicio (`checkout_*`, `record_provider_*`, `site_create_booking`, `expire_held_bookings`, `begin/finish_webhook_event`) **no** son ejecutables por `anon` ni `authenticated` | `false` |
+### 9.3 Funciones de `private` y Storage
 
-### 9.3 Criterio de éxito
+M3b quita a `service_role` el `EXECUTE` de las 43 funciones de `private` que hoy puede ejecutar (de 46). Las 11 funciones del código son `SECURITY DEFINER`, con `search_path` vacío y dueño `postgres`, así que llaman a esas funciones con los permisos de su dueño: `phase9` S1 las ejecuta las 11 como `service_role` tras M3b y la API real las acepta. **`private.site_media_org(text)` conserva el acceso que las políticas de Storage necesitan**: es la única función de `private` abierta a `PUBLIC` (nunca se otorgó a `authenticated` por nombre); M3b no la toca, `phase8` P16 comprueba que `authenticated` la ejecuta (y una mutación lo vigila) y `phase9` S2 declara que `service_role` solo la alcanza por `PUBLIC`.
 
-- Las 713 comprobaciones existentes **y** las 28 que hoy fallan bajo los permisos de Supabase pasan con el stub nuevo.
-- Las pruebas nuevas (P1 a P14) pasan.
-- `npm run test:e2e` (CI) sigue verde: es la prueba de regresión funcional de las escrituras del panel.
-- Las pruebas nuevas **fallan** si se quita M1 (se comprueba corriéndolas sin la migración).
+### 9.4 Validación en Supabase local real
+
+Sobre una pila local nueva, creada para esta etapa (CLI 3.2.0, PostgreSQL 17, GoTrue, PostgREST y Kong reales), con **las 25 migraciones aplicadas por el CLI** (las 19 anteriores y las seis de R-02).
+
+| Prueba | Resultado |
+| --- | --- |
+| Catálogo de la pila | `anon` sin permisos en las 9 tablas; los defaults de `postgres` en `public` quedan solo con `postgres` (sin `anon`, `authenticated` ni `service_role`) y con la entrada global que quita `EXECUTE` de `PUBLIC`; `service_role` ejecuta 11 funciones de `public`, 1 de `private` (la de Storage, por `PUBLIC`) y no tiene `SELECT` de tabla completa en ninguna |
+| E2E (30 pruebas del panel) | **30 de 30** en una pila limpia, con las seis migraciones aplicadas por el CLI |
+| Sondas por la API real (44 comprobaciones) | **Todas pasan:** `anon` rechazado en las 9 tablas y en las funciones de servicio; las 11 funciones de `service_role` y sus lecturas por columna (incluido el embed de PostgREST) funcionan; lo que el código no usa da 403 (token de refresco, `organizations`, `audit_log`, `platform_owner`, `memberships`, columnas de `payments` y `payment_links` que no se leen, `my_permissions`); alta de usuario de huésped en GoTrue, `create_guest_account` y cambio de `guest_account_id` rechazado |
+| Mail de pago recibido, contra PostgREST real y un Resend falso | 3 de 3 |
+| Borrado real de un usuario por GoTrue con un huésped vinculado | Cascada y `SET NULL` sin que el trigger lo bloquee |
+| Validaciones previas sobre otra pila | Con M1 a M3a por el CLI y M3b y M2b aplicadas con `psql`: E2E 30 de 30 en el estado base y en una pila limpia con D17; un intento sobre una pila ya usada falló (4 pruebas y 20 sin correr) por datos del E2E anterior (por ejemplo, el factor MFA del dueño de la plataforma ya enrolado), no por D17; otro intento falló al abrir el navegador de Playwright, un problema del entorno |
+
+**Lo que estas pruebas no cubren:** el webhook y el cron se ejercitaron llamando a las funciones por la API, no con un evento real de Mercado Pago ni con el planificador de Vercel; el checkout completo (con Mercado Pago) y una reserva real de huésped por el sitio público no se ejecutaron de punta a punta.
+
+### 9.5 Comprobaciones del propio script
+
+`scripts/test-db.sh` se niega (salida 1) si el archivo de privilegios por defecto está vacío, no incluye a `service_role` o no incluye las secuencias de `anon`; rechaza bases no locales antes de llamar a `psql` (cubierto por `scripts/local-only.test.ts`).
 
 ## 10. Reversa (solo si hiciera falta)
 
-No se recomienda volver a abrir la exposición. Si una pantalla legítima falla, **la solución correcta es otorgar el permiso puntual que falta** (una migración nueva), no revertir todo.
+Las reversas están en `supabase/reversals/` (ver su `README.md`). **Nada las aplica.** `scripts/test-db.sh` las prueba: aplica las seis migraciones en orden y después las reversas en orden inverso, y compara una instantánea completa del catálogo con el estado anterior a cada paso (14 comprobaciones, todas pasan).
 
-Reversa técnica de M1 (reabre el desvío; **solo con tu autorización expresa**):
+Orden, la última aplicada primero: `R_M2b`, `R_M3b`, `R_M3a`, `R_M2`, `R_M1b`, `R_M1`. `R_M3b` va antes de `R_M3a`.
 
 ```sql
-grant all on table
-  public.booking_nights, public.bookings, public.guests, public.payments,
-  public.platform_organization_notes, public.rates, public.unit_occupancy,
-  public.unit_types, public.units
-to anon, authenticated;
+-- REVERSAL of M1b (20261118000002): removes the guard on guests.guest_account_id. Apply before R_M1.
 drop trigger if exists guests_guard_account_link on public.guests;
+drop function if exists private.guard_guest_account_link();
 ```
-
-Reversa de M2:
 
 ```sql
-alter default privileges for role postgres in schema public grant all on tables to anon, authenticated;
-alter default privileges for role postgres in schema public grant execute on functions to anon, authenticated;
+-- REVERSAL of M1 (20261118000001). It REOPENS the exposure described in R-02: only with the owner's explicit authorization.
+-- Restores the state of a project that carries Supabase's default privileges. Apply after R_M1b.
+grant all on table public.booking_nights, public.bookings, public.guests, public.payments, public.rates,
+  public.unit_occupancy, public.unit_types, public.units to anon, authenticated;
+-- the notes table never had INSERT or UPDATE for authenticated (migration 14.3 revoked them): they are not restored
+grant all on table public.platform_organization_notes to anon, authenticated;
+revoke insert, update on public.platform_organization_notes from authenticated;
+grant all on all sequences in schema public to anon, authenticated;
 ```
 
-## 11. Plan de ejecución y decisiones
+```sql
+-- REVERSAL of M2 (20261118000003): puts back Supabase's default privileges for anon and authenticated, and PostgreSQL's built-in
+-- EXECUTE for PUBLIC on new functions.
+alter default privileges for role postgres in schema public grant all on tables    to anon, authenticated;
+alter default privileges for role postgres in schema public grant all on sequences to anon, authenticated;
+alter default privileges for role postgres in schema public grant all on functions to anon, authenticated;
+alter default privileges for role postgres grant execute on functions to public;                       -- resets the global entry
+alter default privileges for role postgres in schema extensions revoke execute on functions from public; -- removes the exception entry
+```
 
-**Orden propuesto.**
+```sql
+-- REVERSAL of M2b (20261118000006): new objects get Supabase's default privileges for service_role again.
+alter default privileges for role postgres in schema public grant all on tables    to service_role;
+alter default privileges for role postgres in schema public grant all on sequences to service_role;
+alter default privileges for role postgres in schema public grant all on functions to service_role;
+```
 
-1. **Aprobación de este plan** (hoy).
-2. **Validación local** del borrador en una base descartable, con los permisos por defecto de Supabase: **no la ejecuté porque pediste no ejecutar la migración.** Te pido autorización explícita para hacerlo (D8). No toca ningún servicio ni el repositorio.
-3. Escribir las pruebas de la sección 9 y los dos archivos de migración en una rama, con tu aprobación (Fase C).
-4. Verificar **primero en el staging vigente** (Supabase local + CI/E2E; no requiere un proyecto alojado). Verificación de la sección 8.
-5. **Backup de producción** verificado. Aplicar M1 en producción con tu "ok", verificar, y recién después M2.
-6. Registrar la evidencia.
+```sql
+-- REVERSAL of M3a (20261118000004): removes the column-level grants it added. On a database with Supabase's defaults service_role
+-- still has ALL on those tables through the defaults, so nothing it can do today is removed.
+revoke select (id, booking_id, amount_minor) on public.payment_links from service_role;
+revoke select (id, booking_id, kind, amount_minor, provider_payment_id) on public.payments from service_role;
+revoke select (id, organization_id, property_id, unit_type_id, guest_id, code, status, check_in, check_out, guests_count, total_minor, currency)
+  on public.bookings from service_role;
+revoke select (id, organization_id, property_id, name) on public.unit_types from service_role;
+revoke select (id, organization_id, name) on public.properties from service_role;
+revoke select (id, organization_id, full_name, email) on public.guests from service_role;
+revoke select (provider, provider_user_id, access_token_enc) on public.payment_accounts from service_role;
+```
 
-**Si querés adelantar la corrección sin esperar a la verificación local y al backup:** es técnicamente posible porque la base casi no tiene datos, pero **no lo recomiendo**: se saltearía la regla 23 y el backup, y sería la primera migración sin red de contención. Es una decisión tuya (D9).
+```sql
+-- REVERSAL of M3b (20261118000005): gives service_role back what it had before. Apply BEFORE R_M3a.
+-- Restores the state measured in production on 2026-11-17: ALL on every table and sequence in public, EXECUTE on every function in
+-- public, and EXECUTE on the functions of private that migrations 2 to 11 granted by name. The functions of private created
+-- afterwards were never granted to service_role by name, so they are taken out again below (site_media_org stays reachable through
+-- PUBLIC, as before).
+grant all on all tables    in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+grant execute on all functions in schema private to service_role;
+do $$
+declare f regprocedure;
+begin
+  for f in
+    select p.oid::regprocedure from pg_proc p
+     where p.pronamespace = 'private'::regnamespace
+       and p.proname in ('payment_state', 'require_fresh_mfa', 'require_strict_mfa', 'guard_guest_account_link', 'site_media_org')
+  loop
+    execute format('revoke execute on function %s from service_role', f);
+  end loop;
+end $$;
+```
 
-**Decisiones que necesito de vos para este tema.**
+Límites: probadas en PostgreSQL 17 local sin datos de negocio y sobre un estado de producción reproducido (si ese estado cambia, hay que repetirlas); no se probaron con `supabase_admin`. `R_M1` reabre la exposición: solo con tu autorización expresa. Si una pantalla legítima falla, **la solución correcta es otorgar el permiso puntual que falta** (una migración nueva), no revertir todo.
 
-| ID | Decisión | Mi recomendación |
+## 11. Decisiones pendientes y siguientes pasos
+
+**Aprobadas:** D13, D16 y D17. **D14** queda como está. **Autorizado el 2026-11-18:** implementar y probar todo localmente, sin commit y sin tocar ningún servicio remoto.
+
+**Pendientes de tu decisión** (ninguna se aplicó en producción):
+
+| ID | Decisión | Recomendación |
 | --- | --- | --- |
-| D8 | ¿Autorizás validar el borrador en una base local descartable? | Sí |
-| D9 | ¿Esperar a la verificación en el staging vigente (local + CI/E2E) y al backup para aplicar, o aplicar antes? | Esperar |
-| D13 | ¿Cambiar también los permisos por defecto de secuencias? | No, dejarlo |
-| D14 | `guests`: ¿mantener el permiso de actualizar `full_name`, `phone` y `email`, o quitarlo hasta que exista una pantalla que lo use? (hoy ningún código lo usa) | Mantenerlo (es el diseño original); revisar cuando haya pantalla |
+| C-1 | Crear los commits locales de R-02 (el plan está en el informe de esta etapa) | Sí, en cuatro commits |
+| A-1 | ¿Aprobás aplicar M1 en producción? Cierra las 9 tablas y las secuencias | Sí, primero |
+| A-2 | ¿Aprobás M1b (el trigger de `guest_account_id`)? | Sí, justo después de M1 |
+| A-3 | ¿Aprobás M2 (defaults globales de `postgres`, con la excepción de `extensions`)? Falla cerrado, pero una migración futura debe otorgar permisos de forma explícita | Sí |
+| A-4 | ¿Aprobás M3a (lecturas por columna de `service_role`)? Es aditiva | Sí |
+| A-5 | ¿Aprobás M3b y M2b en producción? Exigen M3a antes; M2b va después de M3b | Sí, una vez aplicada y verificada M3a |
+| D9 | Momento de aplicar: ADR 0026 define el staging local como único entorno; Supabase Free no hace backups automáticos | Esperar a la revisión y a un export manual previo |
+| M-1 | Cómo aplicar en producción: editor SQL de Supabase o `apply_migration`. Cualquiera agrega entradas al historial de `alojar-dev`, que ya difiere del repo | Editor SQL, una por vez, anotando las versiones |
+
+**Orden de aplicación propuesto en producción, cada paso con tu "ok":** backup (export manual) → M1 → verificación de catálogo (sección 8) → M1b → M2 → M3a → M3b → M2b → verificación y sondas por la API real.
 
 ## 12. Lo que esta corrección no resuelve
 
@@ -334,3 +583,4 @@ alter default privileges for role postgres in schema public grant execute on fun
 - No limita abuso de las funciones públicas ni agrega anti-bots (Fases A y E).
 - No reconcilia el historial de migraciones: ADR 0026 deja el historial de producción como está (`ADR_STAGING.md` quedó superado en esto).
 - No cubre tablas que se creen en el futuro, salvo por M2 y por la prueba P11.
+- Límites de la validación: nada se aplicó en producción ni en `picadito`; el webhook, el cron y el checkout completo no se ejercitaron con eventos reales de Mercado Pago ni con el planificador de Vercel; M2 no alcanza objetos que cree `supabase_admin` en `public` (hoy no hay ninguno; P15 lo detectaría); `private.site_media_org(text)` sigue abierta a `PUBLIC` a propósito; no se probó con datos de producción.
