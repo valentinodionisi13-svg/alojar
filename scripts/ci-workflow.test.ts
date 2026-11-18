@@ -23,6 +23,8 @@ const ALLOWED_ACTIONS: Record<string, { sha: string; tag: string; uses: number }
   "supabase/setup-cli": { sha: "1dedf2c611547ede7232d26866dd3c56ab903bbb", tag: "v1.7.3", uses: 1 },
 };
 const SUPABASE_CLI_VERSION = "3.2.0";
+// The Node major used by CI, the same one Vercel and package.json "engines" declare (ADR 0026). Exact, never a range or an alias.
+const NODE_VERSION = "26";
 
 const EXPECTED_STEPS: Record<string, string[]> = {
   checks: ["checkout", "setup node", "install dependencies", "lint", "typecheck", "unit tests", "db tests", "build"],
@@ -276,6 +278,10 @@ function violationsOf(source: string): Violation[] {
           const withBlock = step.with;
           if (!isMap(withBlock) || withBlock["persist-credentials"] !== "false") add("checkout", `${jobName}/${name}: persist-credentials must be false`);
         }
+        if (action === "actions/setup-node") {
+          const withBlock = step.with;
+          if (!isMap(withBlock) || withBlock["node-version"] !== NODE_VERSION) add("node", `${jobName}/${name}: node-version is ${isMap(withBlock) ? JSON.stringify(withBlock["node-version"]) : "missing"}, expected exactly ${NODE_VERSION}`);
+        }
         if (action === "supabase/setup-cli") {
           const withBlock = step.with;
           if (!isMap(withBlock) || withBlock.version !== SUPABASE_CLI_VERSION) add("supabase-cli", `${jobName}/${name}: version is ${isMap(withBlock) ? JSON.stringify(withBlock.version) : "missing"}, expected exactly ${SUPABASE_CLI_VERSION}`);
@@ -411,6 +417,19 @@ describe(".github/workflows/ci.yml", () => {
     expect(SOURCE).toContain(`cancel-in-progress: ${CONCURRENCY_CANCEL}`);
   });
 
+  it("declares Node 26 in both jobs and matches package.json engines", () => {
+    const doc = parseYaml(SOURCE) as { [k: string]: YNode };
+    const jobs = doc.jobs as { [k: string]: { steps: { [k: string]: YNode }[] } };
+    for (const job of ["checks", "e2e"]) {
+      const setup = jobs[job].steps.find((step) => step.name === "setup node") as { [k: string]: YNode };
+      expect((setup.with as { [k: string]: YNode })["node-version"]).toBe("26");
+    }
+    expect(SOURCE.match(/node-version: 26$/gm)).toHaveLength(2);
+    expect(SOURCE).not.toMatch(/node-version: 22/);
+    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { engines?: { node?: string } };
+    expect(pkg.engines).toEqual({ node: `${NODE_VERSION}.x` });
+  });
+
   it("keeps the essential steps, with stable names, exact commands and the original order", () => {
     const doc = parseYaml(SOURCE) as { [k: string]: YNode };
     const jobs = doc.jobs as { [k: string]: { steps: { [k: string]: YNode }[] } };
@@ -498,6 +517,13 @@ describe("the checks detect a weakened workflow", () => {
     ["workflow_run", edit("  pull_request:\n", "  pull_request:\n  workflow_run:\n"), "triggers"],
     ["pushes to every branch", edit("    branches: [main]", "    branches: [main, release]"), "triggers"],
     ["a filter on pull requests", edit("  pull_request:\n", "  pull_request:\n    branches: [main]\n"), "triggers"],
+    ["a regression to Node 22 in both jobs", edit("node-version: 26", "node-version: 22", true), "node"],
+    ["a regression to Node 22 in the first job only", edit("node-version: 26", "node-version: 22", false), "node"],
+    ["Node 24", edit("node-version: 26", "node-version: 24", true), "node"],
+    ["a Node range", edit("node-version: 26", "node-version: ^26", true), "node"],
+    ["a minor version of Node", edit("node-version: 26", "node-version: 26.1", true), "node"],
+    ["an alias for Node", edit("node-version: 26", "node-version: lts/*", true), "node"],
+    ["no Node version", edit("          node-version: 26\n", "", false), "node"],
     ["latest as the CLI version", edit("version: 3.2.0", "version: latest"), "supabase-cli"],
     ["another CLI version", edit("version: 3.2.0", "version: 3.1.0"), "supabase-cli"],
     ["a CLI range", edit("version: 3.2.0", "version: ^3"), "supabase-cli"],
@@ -505,7 +531,7 @@ describe("the checks detect a weakened workflow", () => {
     ["a title interpolated into a script", edit("run: npm run lint", 'run: echo "${{ github.event.pull_request.title }}" && npm run lint'), "injection"],
     ["an expression hidden in a comment of a script", edit("          installed=", "          # ${{ github.head_ref }}\n          installed="), "injection"],
     ["an expression in an environment value", edit("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ github.head_ref }}"), "injection"],
-    ["an expression in an action input", edit("node-version: 22", "node-version: ${{ github.head_ref }}", false), "injection"],
+    ["an expression in an action input", edit("node-version: 26", "node-version: ${{ github.head_ref }}", false), "injection"],
     ["a secret", edit("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.KEY }}"), "secrets"],
     ["inherited secrets", edit("    needs: checks\n", "    needs: checks\n    secrets: inherit\n"), "secrets"],
     ["a job without a timeout", edit("    timeout-minutes: 20\n", ""), "timeouts"],
