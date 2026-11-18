@@ -3,6 +3,8 @@
 **Estado: BORRADOR. La migración de este documento NO se ejecutó, ni en producción ni en ninguna base de prueba.** Fecha: 2026-11-17 · Rama: `claude/lagunear-project-audit-41vuae`.
 Depende de: `AUDITORIA_INTEGRAL_LAGUNEAR.md` (hallazgo R-02). Se ejecuta recién en la Fase C, con tu aprobación explícita.
 
+> **Actualización M3 (2026-11-18):** donde este documento dice "staging", léase el staging vigente según `docs/decisions/0026-staging-and-release-flow.md`: **Supabase local con los permisos por defecto + CI/E2E**. No existe un staging alojado ni un segundo proyecto de Supabase. Las migraciones de producción se aplican a mano, de a una y con tu aprobación. Las decisiones técnicas y de seguridad de R-02 (qué se revoca, qué se vuelve a otorgar, M2, el trigger, las pruebas) **no cambian**.
+
 ## 1. Resumen para el dueño del producto
 
 **Qué pasa.** En la base de datos real, nueve tablas de reservas, pagos y tarifas tienen todos los permisos abiertos para dos "roles" de la API: los visitantes sin sesión (`anon`) y los usuarios con sesión (`authenticated`). No era la intención: las migraciones pedían permisos mínimos, por columna.
@@ -13,7 +15,7 @@ Depende de: `AUDITORIA_INTEGRAL_LAGUNEAR.md` (hallazgo R-02). Se ejecuta recién
 
 **Qué propongo.** Una migración que (1) quita esos permisos, (2) devuelve exactamente los que las migraciones originales querían, (3) cambia el comportamiento por defecto para que no vuelva a pasar con tablas futuras, y (4) agrega un seguro para una columna delicada (`guests.guest_account_id`). Más pruebas nuevas que reproducen los permisos reales de Supabase.
 
-**Qué te pido.** Aprobación del plan, y cuatro decisiones (sección 11). Recomiendo no aplicar nada antes de que exista staging y backup.
+**Qué te pido.** Aprobación del plan, y cuatro decisiones (sección 11). Recomiendo no aplicar nada en producción antes de verificarlo en el staging vigente (Supabase local con los permisos por defecto + CI/E2E) y de tener un backup.
 
 ## 2. Evidencia (cómo lo comprobé)
 
@@ -76,7 +78,7 @@ Origen de los "mínimos": migraciones 7 (`unit_types`, `units`, `rates`, `unit_o
 
 **Cosas a verificar antes de aplicar** 🔎:
 
-- Que las migraciones realmente corran como `postgres` en cada entorno (en producción las aplica `apply_migration`; en staging, el CLI). Si corrieran con otro rol, la cláusula `FOR ROLE` debe coincidir.
+- Que las migraciones realmente corran como `postgres` en cada entorno (en producción las aplica `apply_migration`; en el stack local y en el CI, el CLI (`supabase start`)). Si corrieran con otro rol, la cláusula `FOR ROLE` debe coincidir.
 - Que la documentación vigente de Supabase no cambie el modelo de exposición de tablas (hay discusión sobre cambiar los permisos por defecto de proyectos nuevos); verificar al momento de ejecutar.
 - Que el panel de Supabase (Table Editor) siga funcionando. Corre como `postgres`, así que no debería notarse.
 
@@ -111,7 +113,7 @@ Resultado: **cada columna que el código escribe está en la lista mínima.** No
 | 4 | Un `SELECT` embebido (`guests(full_name)`) falla | Baja | Se mantiene S sobre `guests`; cubierto por la historia de reservas |
 | 5 | El trigger de protección de `guest_account_id` bloquea algo legítimo (alta de reserva, borrado de cuenta) | Media | El trigger usa `current_user`: las funciones `SECURITY DEFINER` y las acciones de claves foráneas corren como `postgres` y pasan. Hay prueba específica (sección 9) |
 | 6 | Cambiar los permisos por defecto de funciones rompe una función futura | Media | Falla segura: la función queda cerrada hasta otorgarle el permiso; las migraciones ya otorgan de forma explícita |
-| 7 | Error al aplicar en producción | Baja | Se aplica primero en staging; backup previo; ventana tranquila (hoy casi no hay datos) |
+| 7 | Error al aplicar en producción | Baja | Se verifica primero en el stack local y el CI (staging vigente, ADR 0026); backup previo; ventana tranquila (hoy casi no hay datos) |
 | 8 | Se necesita volver atrás | Muy baja | Migración de reversa en la sección 10; **no recomendada** porque reabre la exposición |
 
 ## 7. Migración propuesta (BORRADOR — no ejecutar)
@@ -240,7 +242,7 @@ where n.nspname = 'public' and r.rolname = 'postgres' order by 2;
 
 Esperado: en `r` (tablas) y `f` (funciones), las listas **ya no incluyen** `anon` ni `authenticated`; `service_role` sigue.
 
-**Humo funcional manual** (con tu sesión del panel, en staging primero): iniciar sesión; abrir Alojamientos; crear un tipo, una unidad y una tarifa; editar la tarifa base; crear y borrar una tarifa de temporada; abrir el calendario; abrir Reservas y el detalle de una; ver pagos de una reserva; entrar a `admin.` y abrir una organización con sus notas privadas.
+**Humo funcional manual** (con tu sesión del panel, primero en el stack local): iniciar sesión; abrir Alojamientos; crear un tipo, una unidad y una tarifa; editar la tarifa base; crear y borrar una tarifa de temporada; abrir el calendario; abrir Reservas y el detalle de una; ver pagos de una reserva; entrar a `admin.` y abrir una organización con sus notas privadas.
 
 ## 9. Pruebas que reproducen los permisos reales de Supabase
 
@@ -311,18 +313,18 @@ alter default privileges for role postgres in schema public grant execute on fun
 1. **Aprobación de este plan** (hoy).
 2. **Validación local** del borrador en una base descartable, con los permisos por defecto de Supabase: **no la ejecuté porque pediste no ejecutar la migración.** Te pido autorización explícita para hacerlo (D8). No toca ningún servicio ni el repositorio.
 3. Escribir las pruebas de la sección 9 y los dos archivos de migración en una rama, con tu aprobación (Fase C).
-4. Aplicar **primero en staging** (requiere la Fase B). Verificación de la sección 8.
+4. Verificar **primero en el staging vigente** (Supabase local + CI/E2E; no requiere un proyecto alojado). Verificación de la sección 8.
 5. **Backup de producción** verificado. Aplicar M1 en producción con tu "ok", verificar, y recién después M2.
 6. Registrar la evidencia.
 
-**Si querés adelantar la corrección sin esperar al staging:** es técnicamente posible porque la base casi no tiene datos, pero **no lo recomiendo**: se saltearía la regla 23 y el backup, y sería la primera migración sin red de contención. Es una decisión tuya (D9).
+**Si querés adelantar la corrección sin esperar a la verificación local y al backup:** es técnicamente posible porque la base casi no tiene datos, pero **no lo recomiendo**: se saltearía la regla 23 y el backup, y sería la primera migración sin red de contención. Es una decisión tuya (D9).
 
 **Decisiones que necesito de vos para este tema.**
 
 | ID | Decisión | Mi recomendación |
 | --- | --- | --- |
 | D8 | ¿Autorizás validar el borrador en una base local descartable? | Sí |
-| D9 | ¿Esperar al staging y al backup para aplicar, o aplicar antes? | Esperar |
+| D9 | ¿Esperar a la verificación en el staging vigente (local + CI/E2E) y al backup para aplicar, o aplicar antes? | Esperar |
 | D13 | ¿Cambiar también los permisos por defecto de secuencias? | No, dejarlo |
 | D14 | `guests`: ¿mantener el permiso de actualizar `full_name`, `phone` y `email`, o quitarlo hasta que exista una pantalla que lo use? (hoy ningún código lo usa) | Mantenerlo (es el diseño original); revisar cuando haya pantalla |
 
@@ -330,5 +332,5 @@ alter default privileges for role postgres in schema public grant execute on fun
 
 - No cambia RLS ni funciones. No hace falta: se verificó que están bien.
 - No limita abuso de las funciones públicas ni agrega anti-bots (Fases A y E).
-- No reconcilia el historial de migraciones (`ADR_STAGING.md`).
+- No reconcilia el historial de migraciones: ADR 0026 deja el historial de producción como está (`ADR_STAGING.md` quedó superado en esto).
 - No cubre tablas que se creen en el futuro, salvo por M2 y por la prueba P11.

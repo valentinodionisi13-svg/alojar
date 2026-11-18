@@ -3,6 +3,17 @@
 **Estado: BORRADOR. Nada de esto se ejecutó.** Fecha: 2026-11-17 · Rama: `claude/lagunear-project-audit-41vuae`.
 Este documento prepara la Fase A de `AUDITORIA_INTEGRAL_LAGUNEAR.md`. Cada tarea se hace **solo después de tu "ok" explícito**, una por una.
 
+> **Actualización M3 (2026-11-18): este runbook se escribió antes de ADR 0026.** Donde difiera, mandan `docs/decisions/0026-staging-and-release-flow.md` y `docs/architecture/promotion-design.md`. Lo que cambió:
+>
+> | Lo que dice el texto original | Situación vigente |
+> | --- | --- |
+> | Rama de producción `production` | **Actualmente: `main` continúa siendo producción** (es la Production Branch de Vercel): un push o una fusión a `main` despliega a producción, y la rama `release` no existe. **Objetivo (ADR 0026): `main` como integración y `release` como producción** (el nombre `production` de este texto queda reemplazado). **Pendiente:** crear y configurar `release` y cambiar Vercel, después de validar el procedimiento (fases pendientes de implementación y validación). No crear la rama ni cambiar Vercel sin tu aprobación. |
+> | Proteger ramas y exigir verificaciones (A4, A5) | **Actualmente:** GitHub Free no permite proteger ramas en un repositorio privado; el control es un procedimiento (mirar el CI a mano), no un candado, y **el CI no bloquea ningún despliegue ni ninguna fusión.** **Pendiente:** solo existirían reglas si se pasa a un plan que lo permita (D1). |
+> | Staging alojado (Fase B) | **Actualmente:** no existe. El staging es local (Supabase local + datos sintéticos + CI/E2E) y no hay un proyecto Supabase de staging. **Pendiente:** un staging alojado solo con una decisión nueva y presupuesto. |
+> | Rutina de promoción `main` → producción | **Actualmente:** no hay promoción controlada; se llega a producción con el push a `main`. **Objetivo:** promoción explícita, validada y controlada de `main` a `release` (`docs/architecture/promotion-design.md`, diseño). **Pendiente:** implementarla y ensayarla (fases pendientes de implementación y validación). |
+>
+> Las tareas A3 a A5 se conservan como historia y como base de diseño: **no las ejecutes tal como están escritas.**
+
 ## 0. Cómo usar este documento
 
 **Leyenda.**
@@ -18,7 +29,7 @@ Este documento prepara la Fase A de `AUDITORIA_INTEGRAL_LAGUNEAR.md`. Cada tarea
 1. **Una tarea por vez.** Al terminar, guardás la evidencia (captura de pantalla) y me avisás. Recién ahí seguimos.
 2. **Nunca me pegues claves, tokens, códigos de recuperación ni contraseñas en el chat.** Si una tarea genera una clave, va directo a tu gestor de contraseñas y al panel que corresponda.
 3. **Antes de tocar algo, anotá cómo estaba** (captura). Eso es lo que usás para volver atrás.
-4. **Durante la Fase A no se empuja nada directo a `main`.** Todo cambio de código pasa por rama + Pull Request, una vez que A4 esté hecha.
+4. **Durante la Fase A no se empuja nada directo a `main`.** Todo cambio de código pasa por rama + Pull Request. Es una regla de trabajo, no un bloqueo técnico: en GitHub Free nada impide un push directo (ver A4), y hoy un push a `main` despliega a producción.
 5. Si algo sale raro, **no improvises**: parás, sacás captura y me escribís. Todas las tareas tienen marcha atrás, pero la marcha atrás también la hacemos juntos.
 
 **Quién hace qué.** Casi todo son clics en paneles a los que solo vos tenés acceso. Yo preparo los pasos, reviso las capturas que me mandes y verifico desde afuera con las herramientas de lectura que ya tengo. Yo no entro a tus cuentas ni cambio configuraciones sin tu aprobación.
@@ -65,7 +76,7 @@ Orden recomendado: **A1 → A2 → A3 → A4 → A5 → A9 → A7 → A6 → A8.
 | --- | --- | --- |
 | Vercel **Hobby** | Vercel limita Hobby a **uso personal y no comercial** (fuente: reglas de uso justo de Vercel). Lagunear es un negocio | Pasar a Pro **antes de tener clientes reales** (D2 en el roadmap) |
 | Supabase **Free** | Sin backups diarios propios y los proyectos pueden pausarse por inactividad | Pasar a Pro antes del piloto (D3) |
-| GitHub **Free** con repo privado | **No se pueden hacer cumplir** reglas de rama en repos privados | Decidir D1: pasar a Pro/Team o aceptar que A4 sea solo "de palabra" |
+| GitHub **Free** con repo privado | **No se pueden hacer cumplir** reglas de rama en repos privados | Decidir D1: pasar a Pro/Team o aceptar que A4 sea solo "de palabra" (ADR 0026 aceptó, por ahora, la segunda) |
 
 ---
 
@@ -76,7 +87,7 @@ Orden recomendado: **A1 → A2 → A3 → A4 → A5 → A9 → A7 → A6 → A8.
 **Cuentas a revisar** (en este orden, de más a menos crítica):
 
 1. El **correo** que usás para recuperar contraseñas de todo lo demás (Gmail u otro). Si ese cae, caen todas.
-2. **GitHub** (código; un push a `main` despliega).
+2. **GitHub** (código; hoy un push a `main` despliega a producción).
 3. **Vercel** (despliegues y variables secretas).
 4. **Supabase** (la base de datos).
 5. **Registrador del dominio** `lagunear.com.ar` (si alguien lo toma, controla todo). Para dominios `.ar` el acceso suele ser por NIC Argentina con tu Clave Fiscal 🔎: confirmá cómo se protege.
@@ -108,37 +119,37 @@ Orden recomendado: **A1 → A2 → A3 → A4 → A5 → A9 → A7 → A6 → A8.
 
 **Qué pasa hoy (✅ comprobado).** Cada push a `main` se despliega a producción de inmediato, sin esperar al CI. Ya pasó con un CI fallido (commit `fa69d99`, corrida 50).
 
-**Solución A3a (sin código, la que recomiendo ahora): una rama `production` separada.** `main` sigue recibiendo cambios, pero **Vercel solo publica en `lagunear.com.ar` lo que vos pasás a la rama `production`**, después de ver el CI en verde.
+**Solución A3a (sin código): una rama de producción separada.** *Estado M3 — Actualmente: `main` continúa siendo producción y Vercel publica desde `main`. Objetivo (ADR 0026): `release` como rama de producción, con el nombre `release` en lugar de `production`. Pendiente: crear y configurar `release`.* El objetivo es que `main` siga recibiendo cambios y **Vercel solo publique en `lagunear.com.ar` lo que se promueve a `release`**, después de ver el CI en verde. Esa verificación es manual: nada la hace cumplir.
 
 | Paso | Dónde | Qué hacer |
 | --- | --- | --- |
-| 1 | GitHub → repositorio → pestaña Code → menú de ramas | Escribí `production` y elegí "Create branch: production from main" 🔎. Queda en el mismo commit que `main` hoy |
-| 2 | Vercel → proyecto `alojar` → Settings → Environments → **Production** → **Branch Tracking** 🔎 | Cambiá la rama de `main` a `production`. Guardá |
+| 1 | GitHub → repositorio → pestaña Code → menú de ramas | Crear `release` desde `main` 🔎. **No hacerlo todavía**: la primera creación es un paso manual aparte, con tu aprobación |
+| 2 | Vercel → proyecto `alojar` → Settings → Environments → **Production** → **Branch Tracking** 🔎 | Cambiar la rama de `main` a `release`. **No hacerlo todavía**: va después del ensayo (`docs/architecture/promotion-design.md`, secciones 9 y 10) |
 | 3 | Vercel → Deployments | No debería aparecer ningún despliegue nuevo de producción por este cambio. Si aparece, es solo la reconstrucción del mismo código |
 
-**Cómo se promueve a producción de ahora en adelante** (rutina de 4 pasos):
+**Cómo se promoverá a producción** (rutina de 4 pasos; **objetivo, todavía no operativo**. Actualmente: se llega a producción con el push a `main`):
 
 1. El cambio llega a `main` (por Pull Request, ver A4 y A5).
 2. Mirás en GitHub → Actions que el CI de ese commit esté **verde** (los dos trabajos: `checks` y `e2e`).
-3. Pasás `main` a `production` (en GitHub: "Compare" `production...main` → "Create pull request" → "Merge"; sin editar nada).
+3. Promovés **el HEAD actual de `main`** (nunca un commit anterior) a `release` con la rutina manual diseñada en `docs/architecture/promotion-design.md`. **Todavía no está construida**, y nada impide técnicamente empujar a `release` a mano.
 4. Vercel despliega a producción. Mirás Deployments hasta "Ready" y abrís el sitio.
 
 **Cómo comprobar que funcionó.**
 
-- Hacés un cambio mínimo en `main` (por ejemplo, una línea en un documento, vía Pull Request) y comprobás que Vercel crea un despliegue **"Preview"** y **no** toca producción.
-- Después hacés la rutina de promoción y comprobás que aparece el despliegue de producción con ese commit.
+- **Hoy esta prueba no se puede hacer sobre `main`: un push o una fusión a `main` despliega a producción.** Se hará en el ensayo previo, no contra producción.
+- Una vez construida la promoción: un cambio en `main` debería crear solo un despliegue **"Preview"**, y la promoción debería crear el de producción con ese commit.
 - Yo lo verifico desde afuera con la lista de despliegues (campo `target`).
 
-**Cómo revertir.** Vercel → Settings → Environments → Production → Branch Tracking → volvés a `main`. Si un despliegue de producción salió mal: Vercel → Deployments → un despliegue anterior marcado como candidato → "Instant Rollback" 🔎 (✅ hay dos candidatos hoy).
+**Cómo revertir** (cuando el cambio de Branch Tracking exista). Vercel → Settings → Environments → Production → Branch Tracking → volvés a `main`. Si un despliegue de producción salió mal: Vercel → Deployments → un despliegue anterior marcado como candidato → "Instant Rollback" 🔎 (✅ hay dos candidatos hoy).
 
 **Límites que tenés que saber.**
 
 - Es un **control manual**: depende de que mires el CI. No es automático.
-- Con GitHub Free y repo privado, **nada impide técnicamente** que alguien con acceso empuje directo a `production`. Por eso A4 depende del plan.
-- Mientras no exista el staging (Fase B), los despliegues "Preview" de `main` **usan la base de producción** (variables de Preview compartidas, ✅ comprobado). Están protegidos con login de Vercel, pero **no se hacen pruebas con datos reales desde ahí**. Se corrige en la Fase B.
+- Con GitHub Free y repo privado, **nada impide técnicamente** que alguien con acceso empuje directo a `main` o a `release`. A4 no lo puede cerrar en este plan.
+- Las variables de Supabase y las claves secretas están configuradas **solo para Production** (✅ comprobado 2026-11-18: el Preview del commit `b927468` recibe solo `NEXT_PUBLIC_BRAND_NAME`); los despliegues Preview no apuntan a la base de producción. **No hay staging alojado**: las pruebas son locales y de CI (ADR 0026).
 - El cron de expiración de reservas solo corre en producción.
 
-**Solución A3b (automática, más adelante).** "Deployment Checks" de Vercel: producción se crea pero **no se asigna al dominio** hasta que el CI reporta verde. Requiere modificar `.github/workflows/ci.yml` (código de CI) y confirmar que el plan de Vercel lo permite 🔎. Queda para una fase con tu aprobación.
+**Solución A3b (automática, más adelante).** "Deployment Checks" de Vercel: producción se crea pero **no se asigna al dominio** hasta que el CI reporta verde. Requiere modificar `.github/workflows/ci.yml` (código de CI) y confirmar que el plan de Vercel lo permite 🔎. Queda para una fase con tu aprobación. ADR 0026 no lo da por disponible en Hobby y no forma parte del diseño actual: **hoy el CI no bloquea ningún despliegue de producción.**
 
 ---
 
@@ -146,13 +157,15 @@ Orden recomendado: **A1 → A2 → A3 → A4 → A5 → A9 → A7 → A6 → A8.
 
 **Depende de A1.** Según la documentación de GitHub, las reglas de rama **se aplican en repositorios privados solo con GitHub Pro, Team o Enterprise**; en Free solo valen en repos públicos. **No hagas público el repositorio para resolver esto.**
 
+**Estado M3:** en GitHub Free con repositorio privado esta tarea **no se puede cumplir** (límite aceptado en ADR 0026: la API responde que hace falta Pro o un repositorio público). `main` figura `protected: false` (✅ comprobado 2026-11-18). Lo que sigue describe la configuración que se aplicaría **solo si** se pasa a un plan que lo permita (D1); no la intentes antes.
+
 **Dónde.** GitHub → repositorio → Settings → "Rules" → "Rulesets" (o "Branches" → "Branch protection rules") 🔎.
 
 **Qué configurar** (valores propuestos; el nombre exacto de cada casilla 🔎):
 
 | Opción a buscar | Valor | Por qué |
 | --- | --- | --- |
-| Rama objetivo | `main` (y una segunda regla igual para `production`) | Las dos son las que llegan a clientes |
+| Rama objetivo | `main` (y una segunda regla igual para `release`, cuando exista) | Las dos son las que llegan a clientes |
 | Require a pull request before merging | **Activado** | Nadie empuja directo |
 | Required approvals | **0** | Sos la única persona; con 1 te bloquearías. Subir a 1 si entra otra persona |
 | Require status checks to pass | **Activado**, con los trabajos `checks` y `e2e` ✅ (nombres tomados de `ci.yml`) | El CI debe estar verde para fusionar |
@@ -170,7 +183,7 @@ Las verificaciones obligatorias solo aparecen en la lista **después de que el C
 
 **Cómo revertir.** La regla se puede poner en "Disabled" o borrar desde la misma pantalla en segundos; no afecta código ni datos. **Procedimiento de emergencia:** si hay que corregir algo urgente y la regla estorba, la desactivás, corregís y la reactivás el mismo día; anotás por qué.
 
-**Si tu plan no lo permite (D1).** Opciones: (a) pasar GitHub a Pro (💲, precio a confirmar en la página de planes); (b) seguir con A3a como único freno y asumir el riesgo.
+**Si tu plan no lo permite (D1).** Opciones: (a) pasar GitHub a Pro (💲, precio a confirmar en la página de planes); (b) seguir con el procedimiento manual de ADR 0026 (mirar a mano que el CI de ese commit esté verde antes de promover) y asumir el riesgo. **Esta es la situación actual.**
 
 ---
 
@@ -178,16 +191,18 @@ Las verificaciones obligatorias solo aparecen en la lista **después de que el C
 
 **Estado verificado.** `.github/workflows/ci.yml` ya corre en `pull_request` y en `push` a `main` ✅, con dos trabajos: `checks` (lint, tipos, pruebas, pruebas SQL, build) y `e2e` (navegador contra una base local).
 
+**Estado M3:** en GitHub Free el botón de fusionar **no se bloquea** si el CI falla ni si todavía no corrió: no hay verificaciones obligatorias (ver A4). "CI verde" es un procedimiento que se mira a mano. Los pasos 3, 4 y 6 describen el comportamiento **con reglas activas**, que hoy no existen.
+
 | Paso | Qué hacer | Qué esperar |
 | --- | --- | --- |
 | 1 | Pedirme una rama de prueba con un cambio **solo de documentación** | Yo la preparo cuando me lo pidas; **no abro el Pull Request sin tu orden** |
 | 2 | En GitHub abrís el Pull Request de esa rama hacia `main` | Arrancan `checks` y `e2e` (unos 10 minutos) |
-| 3 | Mirás el botón de fusionar mientras corre el CI | Debe estar **deshabilitado** hasta que los dos queden verdes |
-| 4 | Volvés a A4 y agregás `checks` y `e2e` como "obligatorias" | Ahora aparecen en la lista |
+| 3 | Mirás el botón de fusionar mientras corre el CI | Con reglas activas estaría deshabilitado. **Hoy no lo está: esperá a que los dos queden verdes antes de fusionar** |
+| 4 | Solo con un plan que lo permita: volvés a A4 y agregás `checks` y `e2e` como "obligatorias" | Aparecen en la lista |
 | 5 | Con el CI verde, fusionás | Funciona |
-| 6 | **Prueba de bloqueo** (opcional, la hacemos juntos): una rama descartable con una prueba que falla a propósito; **nunca se fusiona** | El botón queda bloqueado con "Required checks failing". Después se borra la rama |
+| 6 | **Prueba de bloqueo** (opcional, la hacemos juntos): una rama descartable con una prueba que falla a propósito; **nunca se fusiona** | Solo con reglas activas: el botón queda bloqueado con "Required checks failing". Después se borra la rama |
 
-**Acuerdo de trabajo desde acá.** Yo trabajo siempre en una rama. Los Pull Requests los abro solo cuando vos lo pedís. **La fusión la hacés vos con el botón de GitHub.** Cada Pull Request lleva esta lista (la propongo; no la creé en el repo):
+**Acuerdo de trabajo desde acá.** Yo trabajo siempre en una rama. Los Pull Requests los abro solo cuando vos lo pedís. **La fusión la hacés vos con el botón de GitHub; hoy fusionar a `main` despliega a producción.** Cada Pull Request lleva esta lista (la propongo; no la creé en el repo):
 
 > ¿Qué cambia y por qué? · ¿Toca la base (migración)? · ¿Toca pagos o seguridad? · ¿Qué pruebas se corrieron? · ¿Cómo se revierte?
 
@@ -210,7 +225,7 @@ Las verificaciones obligatorias solo aparecen en la lista **después de que el C
 | 3 | Hostnames | `lagunear.com.ar` y los subdominios que usan los formularios: `cuenta.lagunear.com.ar` y los sitios `*.lagunear.com.ar`. 🔎 **Verificá en la documentación de Cloudflare si agregar el dominio principal cubre los subdominios o si hay que listarlos o usar comodín**; no lo doy por hecho |
 | 4 | Widget mode | **Managed** (el modo del ADR 0023) 🔎 |
 | 5 | Crear. Cloudflare muestra una **Site key** (pública) y una **Secret key** (privada) | Guardalas **solo en tu gestor de contraseñas**. La secreta no sale de ahí ni va al chat |
-| 6 | Otro widget aparte para staging más adelante (Fase B) | No ahora |
+| 6 | Otro widget aparte para staging más adelante | No ahora (hoy no hay staging alojado, ADR 0026) |
 
 **Comprobar.** Que el widget figure en el panel con los hostnames. **Revertir:** borrar el widget (no afecta a nada hasta que se cargue en Vercel).
 
@@ -267,7 +282,7 @@ Supabase permite CAPTCHA con Turnstile en registro, ingreso y recuperación de c
 | `src/modules/auth/actions.ts` | ingreso del panel y del dueño de plataforma (`signInWithPassword`); registro por invitación (`signUp`) |
 | `src/modules/guest-accounts/actions.ts` | registro de huésped (`signUp`), reenvío de código (`resend`, 2 lugares), ingreso (`signInWithPassword`), recuperar contraseña (`resetPasswordForEmail`) |
 
-**Si se activara hoy, nadie podría ingresar, incluido el dueño de la plataforma.** Hace falta primero un cambio de código y probarlo en staging. Por eso pasa a la **Fase E**. Si alguien lo activa por error, se revierte apagando el interruptor en el panel de Supabase (por eso el 2FA de A2 tiene que estar bien resuelto: si te trabás afuera del panel, no podés revertir).
+**Si se activara hoy, nadie podría ingresar, incluido el dueño de la plataforma.** Hace falta primero un cambio de código y probarlo en local y en el CI (ADR 0026; no hay staging alojado). Por eso pasa a la **Fase E**. Si alguien lo activa por error, se revierte apagando el interruptor en el panel de Supabase (por eso el 2FA de A2 tiene que estar bien resuelto: si te trabás afuera del panel, no podés revertir).
 
 **Cómo comprobar la tarea A7.** Tabla completa devuelta. **Revertir:** no aplica.
 
@@ -294,7 +309,7 @@ Supabase permite CAPTCHA con Turnstile en registro, ingreso y recuperación de c
 
 **Cómo se crearía** (cuando lo autorices): Vercel → proyecto → **Firewall** → agregar regla personalizada 🔎 → nombre, condiciones, acción "Rate limit" con ventana de 60 segundos y el límite de la tabla, clave = IP del visitante 🔎 → guardar y **publicar los cambios** 🔎. Primero en modo **registrar** durante unos días; si no hay falsos positivos, cambiar a **bloquear con respuesta 429**.
 
-**Cómo comprobar.** Desde una terminal se envían unas 15 solicitudes seguidas a `/consultar` con datos inválidos (barato, no escribe nada). En modo registro, el panel de Firewall las muestra como coincidencias. En modo bloqueo, las últimas devuelven 429. Se hace sobre staging cuando exista; en producción, con tu autorización.
+**Cómo comprobar.** Desde una terminal se envían unas 15 solicitudes seguidas a `/consultar` con datos inválidos (barato, no escribe nada). En modo registro, el panel de Firewall las muestra como coincidencias. En modo bloqueo, las últimas devuelven 429. Se hace sobre un staging alojado si algún día existe (hoy no hay, ADR 0026); en producción, con tu autorización.
 
 **Cómo revertir.** En Firewall, desactivás o borrás la regla y publicás. Los cambios tienen historial de versiones 🔎.
 
@@ -315,14 +330,14 @@ Supabase permite CAPTCHA con Turnstile en registro, ingreso y recuperación de c
 | 3 | Misma pantalla | **Point-in-Time Recovery** es un complemento aparte y caro (💲, ver ADR); **no se activa ahora**, se decide antes del piloto |
 | 4 | — | Anotar fecha y hora del último backup visible |
 
-**Comprobar.** Captura de la lista de backups. **La prueba que cuenta es restaurar uno** en un proyecto de prueba; eso se hace en la Fase F con el staging, no se improvisa en producción. **Revertir:** bajar de plan.
+**Comprobar.** Captura de la lista de backups. **La prueba que cuenta es restaurar uno** en un proyecto de prueba; eso se hace en la Fase F en un proyecto de prueba (hoy no hay staging alojado, ADR 0026: crearlo es una decisión pendiente), no se improvisa en producción. **Revertir:** bajar de plan.
 
 ### A9b · Procedimiento de emergencia
 
 Documento a crear **cuando lo apruebes** (yo lo redacto en `docs/`; vos aportás los datos). Contenido:
 
 1. **Perdí el celular o el 2FA**: dónde están los códigos de recuperación de cada cuenta (no los códigos mismos).
-2. **El dueño de la plataforma perdió el factor TOTP**: cómo recuperarlo. La plataforma permite un solo dueño con 2FA obligatorio, así que perderlo bloquea el panel `admin.`. Hay que ver en el panel de Supabase si un administrador del proyecto puede quitar el factor de ese usuario y volver a enrolarlo 🔎. **No lo ensayamos en producción**; se prueba en staging.
+2. **El dueño de la plataforma perdió el factor TOTP**: cómo recuperarlo. La plataforma permite un solo dueño con 2FA obligatorio, así que perderlo bloquea el panel `admin.`. Hay que ver en el panel de Supabase si un administrador del proyecto puede quitar el factor de ese usuario y volver a enrolarlo 🔎. **No lo ensayamos en producción**; se prueba en el stack local (hoy no hay staging alojado, ADR 0026).
 3. **Sospecha de cuenta comprometida**: lista de claves a rotar y dónde viven (Supabase, Vercel, Resend, Mercado Pago, Cloudflare, `PAYMENT_TOKEN_KEY`). Aviso importante: `PAYMENT_TOKEN_KEY` cifra los tokens de Mercado Pago de cada cliente y **no se puede cambiar sin que todos reconecten** (está anotado en el comentario de la variable en Vercel).
 4. **Cómo poner el sitio en mantenimiento** o pausar el despliegue 🔎.
 5. A quién llamar (soporte de cada servicio) y datos de la cuenta.
@@ -353,9 +368,9 @@ La Fase A se cierra solo si:
 
 - [ ] A1: los cinco planes están anotados y las decisiones D1, D2 y D3 tomadas.
 - [ ] A2: 2FA activo en las 8 cuentas, con recuperación guardada en dos lugares.
-- [ ] A3: un cambio en `main` **no** llegó a producción hasta la promoción manual (prueba hecha).
-- [ ] A4: la API muestra `main` como protegida (si el plan lo permite), o hay decisión documentada de no hacerlo.
-- [ ] A5: un Pull Request de prueba mostró el botón bloqueado mientras corría el CI.
+- [ ] A3: un cambio en `main` **no** llegó a producción hasta la promoción manual (prueba hecha). *Pendiente: requiere `release` y la promoción, que no están construidas; hoy `main` publica.*
+- [ ] A4: la API muestra `main` como protegida (solo si el plan lo permite), o hay decisión documentada de no hacerlo. *Hoy: GitHub Free no lo permite; la decisión está en ADR 0026 (límite aceptado).*
+- [ ] A5: un Pull Request de prueba mostró el botón bloqueado mientras corría el CI. *Solo con reglas activas; en GitHub Free se verifica a mano que el CI esté verde antes de fusionar.*
 - [ ] A6: el widget existe y Turnstile está activo en producción con prueba real (o queda explícitamente pospuesto).
 - [ ] A7: la tabla de Supabase Auth está completa.
 - [ ] A8: reglas diseñadas, captura del firewall y respuesta sobre la nube naranja/gris. Aplicadas en modo registro **solo si lo autorizás**.
