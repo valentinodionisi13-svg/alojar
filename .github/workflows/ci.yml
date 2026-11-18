@@ -1,12 +1,30 @@
+# CI. The job names `checks` and `e2e` and the workflow name `CI` are a contract: the runbooks and the promotion design
+# (docs/architecture/promotion-design.md) look CI evidence up by them. scripts/ci-workflow.test.ts enforces this file's rules:
+#   - no permissions by default; each job only reads the repository contents;
+#   - every action is pinned to a full commit SHA (the tag is kept as a comment) and nothing else is added;
+#   - no privileged trigger (pull_request_target, workflow_run, workflow_dispatch, schedule), no secrets;
+#   - the Supabase CLI has an exact version, never `latest`.
 name: CI
 on:
   pull_request:
   push:
     branches: [main]
 
+# Nothing is granted by default; every job asks for what it needs.
+permissions: {}
+
+# A new push to a pull request cancels the older run of that PR. A push to main never cancels anything: each commit has
+# its own group, so every commit of main ends with a complete result of its own.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
     services:
       postgres:
         image: postgres:17
@@ -20,46 +38,76 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: setup node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run test:db
-      - run: npm run build
+      - name: install dependencies
+        run: npm ci
+      - name: lint
+        run: npm run lint
+      - name: typecheck
+        run: npm run typecheck
+      - name: unit tests
+        run: npm test
+      - name: db tests
+        run: npm run test:db
+      - name: build
+        run: npm run build
 
   e2e:
     # Browser tests against a throwaway local Supabase (migrations + seed), rebuilt on every run.
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: checks
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: setup node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
-      - uses: supabase/setup-cli@v1
+      - name: setup supabase cli
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
-          version: latest
-      - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit
-      - run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/e2e/seed.sql
-      - run: |
+          version: 3.2.0
+      - name: verify supabase cli version
+        run: |
+          installed="$(supabase --version)"
+          [ "$installed" = "3.2.0" ] || { echo "Supabase CLI is $installed, expected 3.2.0"; exit 1; }
+      - name: start local supabase
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit
+      - name: seed e2e data
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/e2e/seed.sql
+      - name: export local supabase target
+        run: |
           supabase status -o env > /tmp/supabase.env
           echo "NEXT_PUBLIC_SUPABASE_URL=$(grep '^API_URL=' /tmp/supabase.env | cut -d= -f2- | tr -d '\"')" >> "$GITHUB_ENV"
           KEY=$(grep '^PUBLISHABLE_KEY=' /tmp/supabase.env | cut -d= -f2- | tr -d '\"')
           [ -n "$KEY" ] || KEY=$(grep '^ANON_KEY=' /tmp/supabase.env | cut -d= -f2- | tr -d '\"')
           echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$KEY" >> "$GITHUB_ENV"
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: E2E_CHROMIUM=1 npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - name: install dependencies
+        run: npm ci
+      - name: install playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: e2e browser tests
+        run: E2E_CHROMIUM=1 npm run test:e2e
+      - name: upload playwright report
         if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-report
           path: |
             playwright-report/
             test-results/
+          retention-days: 7
