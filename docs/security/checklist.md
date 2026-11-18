@@ -24,6 +24,9 @@ Each control names the test that proves it. A control without a test is not done
 | Area isolation by host | `src/lib/hosts.ts`, `src/proxy.ts` | `src/lib/hosts.test.ts` |
 | Logs carry no personal or financial data | `src/lib/logger.ts` | `src/lib/logger.test.ts` |
 | Service-role client restricted | ESLint `no-restricted-imports` | `npm run lint` |
+| Sign-out scope: `app.` and `cuenta.` end only this browser's session, `admin.` ends every session of the owner, panel and guest sessions never end each other (a local sign-out does not revoke other devices, ADR 0027) | `src/lib/supabase/sign-out.ts`, `sign-out-global.ts`, `signOutPanel`, `signOutGuest`, `signOutPlatform` | `sessions.test.ts`, `sign-out.test.ts` |
+| No code calls `.signOut` outside the two helpers, and each sign-out action is reachable only from its own area (guard against honest mistakes; limits listed in ADR 0027) | ESLint `no-restricted-syntax` and `no-restricted-imports` in `eslint.config.mjs` | `sign-out-lint.test.ts` (runs the real configuration) |
+| A failed membership lookup is never read as "no organization" or "signed out" in the panel layout | `src/lib/auth/context.ts`, `src/lib/auth/session-errors.ts`, panel layout | `context.test.ts`, `session-errors.test.ts`, `layout.test.ts` |
 | Brand not hardcoded | `src/config/brand.ts` | `src/config/brand.test.ts` |
 | Guest functions return only public data; held bookings limited per phone and per organization | `site_*` functions | `phase5_public_sites.sql` |
 | Public checkout: amount from the booking, token never leaves the server, service role in one file | `checkout-server.ts`, `checkout_*` functions | `phase5_checkout.sql`, `checkout.test.ts` |
@@ -33,6 +36,8 @@ Each control names the test that proves it. A control without a test is not done
 
 ## Pending before real customers
 
+- Stage A checks on staging with real Supabase (rule 23): local sign-out revokes only that session and leaves the same account's other browser signed in; the global sign-out in `admin.` ends the account's `app.` session; real error codes for an expired or deleted session; refresh-token reuse between the proxy and the page; guest cookie removal on `cuenta.` and a property site; a panel account at the guest door keeps its panel session and password; the "no organization" and "could not verify access" screens (no redirect loop).
+- Temporary Auth errors still read as "signed out" in `src/proxy.ts`, `getGuest()` and `requirePlatformOwner()` (independent task, ADR 0027; not a Stage A regression).
 - Content-Security-Policy: try it in report-only mode first, so it cannot break photos, checkout or the booking widget.
 - Daily backups (Supabase Pro) and one restore test.
 - Uptime monitoring with a phone alert.
