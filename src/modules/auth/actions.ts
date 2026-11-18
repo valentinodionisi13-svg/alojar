@@ -7,6 +7,7 @@ import type { z } from "zod";
 import { brand } from "@/config/brand";
 import { resolveHost } from "@/lib/hosts";
 import { createClient } from "@/lib/supabase/server";
+import { endSessionHere } from "@/lib/supabase/sign-out";
 import { logger } from "@/lib/logger";
 import { newReference } from "@/lib/errors";
 import {
@@ -181,8 +182,13 @@ export async function acceptInvitation(_prev: FormState, formData: FormData): Pr
   redirect("/");
 }
 
-export async function signOut(): Promise<void> {
+/**
+ * Sign-out of the organization panel (`app.`): ends the session of THIS browser only. The default scope is global and
+ * would also revoke the same person's sessions on other devices. The administrative area has its own action
+ * (`signOutPlatform`, global on purpose); this one is never used there (ESLint enforces it).
+ */
+export async function signOutPanel(): Promise<void> {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  await endSessionHere(supabase);
   redirect("/auth/login");
 }

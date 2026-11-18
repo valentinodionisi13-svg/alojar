@@ -2,7 +2,9 @@ import "server-only";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { AppError } from "@/lib/errors";
+import { AppError, newReference } from "@/lib/errors";
+import { logger } from "@/lib/logger";
+import { isSessionGone } from "./session-errors";
 import { isPermission, type Permission } from "@/modules/access";
 
 export type MemberContext = {
@@ -15,34 +17,70 @@ export type MemberContext = {
 };
 
 /**
- * Who is calling, resolved from the session only. The organization is NEVER
- * read from request input. Returns null when there is no active membership.
+ * What the session says about the caller. Three different situations must never be confused:
+ * - "no_session": nobody is signed in (or the session is no longer valid): send them to sign-in.
+ * - "no_membership": signed in, and the lookup SUCCEEDED, but the account belongs to no organization.
+ * - "error": the lookup itself failed (Supabase down, timeout, rate limit). We know nothing about the account, so we
+ *   neither grant access nor claim the account has no organization. `reference` links the log entry.
  */
-export const getMemberContext = cache(async (): Promise<MemberContext | null> => {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+export type MemberResolution =
+  | { status: "member"; context: MemberContext }
+  | { status: "no_session" }
+  | { status: "no_membership"; email?: string }
+  | { status: "error"; reference: string };
 
-  const { data: membership } = await supabase
+function lookupFailed(step: "user" | "membership" | "permissions", error: { code?: string; status?: number }): MemberResolution {
+  const reference = newReference();
+  logger.error({ event: "auth.member_lookup_failed", area: step, code: String(error.code ?? error.status ?? "unknown"), reference });
+  return { status: "error", reference };
+}
+
+/**
+ * Who is calling, resolved from the session only. The organization is NEVER read from request input.
+ * Cached per request: the layout and the screens share one lookup.
+ */
+export const resolveMemberContext = cache(async (): Promise<MemberResolution> => {
+  const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError) return isSessionGone(userError) ? { status: "no_session" } : lookupFailed("user", userError);
+  if (!user) return { status: "no_session" };
+
+  const { data: membership, error: membershipError } = await supabase
     .from("memberships")
     .select("id, organization_id, role_id, all_properties, status")
     .eq("user_id", user.id)
     .eq("status", "active")
     .maybeSingle();
-  if (!membership) return null;
+  if (membershipError) return lookupFailed("membership", membershipError);
+  if (!membership) return { status: "no_membership", email: user.email ?? undefined };
 
-  const { data: keys } = await supabase.rpc("my_permissions");
+  const { data: keys, error: permissionsError } = await supabase.rpc("my_permissions");
+  if (permissionsError) return lookupFailed("permissions", permissionsError);
   const permissions = new Set<Permission>(((keys as string[] | null) ?? []).filter(isPermission));
 
   return {
-    userId: user.id,
-    organizationId: membership.organization_id,
-    membershipId: membership.id,
-    roleId: membership.role_id,
-    allProperties: membership.all_properties,
-    permissions,
+    status: "member",
+    context: {
+      userId: user.id,
+      organizationId: membership.organization_id,
+      membershipId: membership.id,
+      roleId: membership.role_id,
+      allProperties: membership.all_properties,
+      permissions,
+    },
   };
 });
+
+/**
+ * Member context for screens and actions that already sit behind the panel layout. Null means "not a member"
+ * (no session, or no organization). A failed lookup is NOT null: it throws, so the caller can never read a temporary
+ * outage as "this account has no organization" or as "anonymous".
+ */
+export async function getMemberContext(): Promise<MemberContext | null> {
+  const resolution = await resolveMemberContext();
+  if (resolution.status === "error") throw new AppError("internal", "member_lookup_failed", { reference: resolution.reference });
+  return resolution.status === "member" ? resolution.context : null;
+}
 
 export async function requireMember(): Promise<MemberContext> {
   const context = await getMemberContext();

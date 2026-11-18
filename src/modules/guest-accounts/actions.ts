@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import type { z } from "zod";
 import { logger } from "@/lib/logger";
 import { createGuestClient } from "@/lib/supabase/guest";
+import { endSessionHere } from "@/lib/supabase/sign-out";
 import { verifyTurnstile } from "@/lib/turnstile";
 import {
   emailOnlySchema,
@@ -46,6 +47,17 @@ async function isHuman(formData: FormData): Promise<boolean> {
 
 function text(formData: FormData, key: string): string {
   return formData.get(key)?.toString() ?? "";
+}
+
+/**
+ * A panel or platform account arrived through the guest door. Supabase had to create a session to let us find out
+ * (the check needs an authenticated call), so that session exists for a moment: end it here, right away.
+ * `endSessionHere` removes the guest cookie and asks the server to revoke THIS session only (the one this sign-in just
+ * created, held by the guest client). The same person's panel session lives in another cookie, under another client,
+ * and is neither read nor touched; other devices are not affected either.
+ */
+async function discardNonGuestSession(supabase: Awaited<ReturnType<typeof createGuestClient>>): Promise<void> {
+  await endSessionHere(supabase);
 }
 
 /** Creates the guest account row for the signed-in user. Refused for panel users and the platform owner. */
@@ -98,7 +110,7 @@ export async function verifyGuestEmail(_prev: GuestFormState, formData: FormData
     return { step: "verify", email: parsed.data.email, error: error.status === 429 ? t("tooManyAttempts") : t("invalidCode") };
   }
   if (!(await ensureAccount(supabase))) {
-    await supabase.auth.signOut();
+    await discardNonGuestSession(supabase);
     return { error: t("notGuestAccount") };
   }
   redirect(safePath(formData.get("next")));
@@ -136,15 +148,16 @@ export async function signInGuest(_prev: GuestFormState, formData: FormData): Pr
   }
   // A person who signs in with a panel account is not a guest: close that session and answer like a wrong password.
   if (!(await ensureAccount(supabase))) {
-    await supabase.auth.signOut();
+    await discardNonGuestSession(supabase);
     return { error: t("invalidCredentials") };
   }
   redirect(safePath(formData.get("next")));
 }
 
+/** Local scope on purpose: the same person may also hold a panel session, and signing out here must not end it. */
 export async function signOutGuest(formData: FormData): Promise<void> {
   const supabase = await createGuestClient();
-  await supabase.auth.signOut();
+  await endSessionHere(supabase);
   redirect(safePath(formData.get("next"), "/auth/login"));
 }
 
@@ -174,7 +187,7 @@ export async function completeGuestReset(_prev: GuestFormState, formData: FormDa
   }
   // The new password is set only for a guest account: a panel or platform account never changes through this door.
   if (!(await ensureAccount(supabase))) {
-    await supabase.auth.signOut();
+    await discardNonGuestSession(supabase);
     return { error: t("invalidCode") };
   }
   const { error: updateError } = await supabase.auth.updateUser({ password: parsed.data.password });
