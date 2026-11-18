@@ -101,3 +101,10 @@ dashboard home, and a month view (default) in the calendar.
   ADR 0024 accepted. Stage 1 (accounts, mandatory at booking, guest panel at `cuenta.<domain>`) built locally, 45 SQL
   checks; waiting for the Supabase email setup and the production check. Stages 2 and 3 not started.
 - **Currency**: Argentine pesos (ARS) only for now.
+
+## Independent tasks (outside the phases)
+
+| Task | Status |
+| --- | --- |
+| **Temporary Auth errors read as "signed out" outside the panel layout.** `src/proxy.ts` (`app.` gate, `admin.` gate, `guestSession()`), `getGuest()` and `requirePlatformOwner()` ignore the error of `getUser()`, so an Auth outage redirects to sign-in (`app.`, `cuenta.`) or answers 404 (`admin.`). Found in the Stage A final audit (finding M1). It predates Stage A and Stage A did not change it. The fix would reuse `isSessionGone()` and needs its own approval | Not started. See ADR 0027 |
+| "Sign out on all devices" for `app.` (a local sign-out does not revoke other devices, ADR 0027) | Not requested; needs its own ADR if wanted |

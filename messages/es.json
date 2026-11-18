@@ -125,6 +125,21 @@
       "enrollFailed": "No pudimos generar el código. Intentá de nuevo.",
       "tooManyAttempts": "Demasiados intentos. Esperá un momento y probá de nuevo.",
       "nameRequired": "Ingresá tu nombre."
+    },
+    "noOrganization": {
+      "title": "Esta cuenta no tiene un alojamiento",
+      "intro": "La cuenta con la que entraste no pertenece a ningún alojamiento de {brand}.",
+      "introWithEmail": "Entraste con {email}, pero esa cuenta no pertenece a ningún alojamiento de {brand}.",
+      "switch": "Cerrar sesión y entrar con otra cuenta",
+      "guest": "Ir a mi cuenta de huésped",
+      "invited": "¿Te invitaron a un alojamiento? Abrí de nuevo el enlace que te llegó por email."
+    },
+    "panelUnavailable": {
+      "title": "No pudimos verificar tu acceso",
+      "intro": "Hubo un problema temporal al consultar tu cuenta. No significa que tu cuenta no tenga un alojamiento: probá de nuevo en unos instantes.",
+      "retry": "Reintentar",
+      "reference": "Código de referencia: {reference}",
+      "signOut": "Cerrar sesión"
     }
   },
   "nav": {

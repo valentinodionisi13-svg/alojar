@@ -8,6 +8,7 @@ import { AppError, fromDatabaseError } from "@/lib/errors";
 import { isValidSlug, slugify } from "@/lib/slug";
 import { logger } from "@/lib/logger";
 import { createClient } from "@/lib/supabase/server";
+import { endAllSessions } from "@/lib/supabase/sign-out-global";
 import {
   changePlanSchema, createOrganizationSchema, inviteOwnerSchema, organizationStatusSchema,
   recordPaymentSchema, reversePaymentSchema, saveNotesSchema,
@@ -194,4 +195,15 @@ export async function saveOrganizationNotes(_prev: NotesFormState, formData: For
   }
   logger.info({ event: "platform.notes_saved", userId: owner.userId, entityType: "organization", entityId: parsed.data.organizationId });
   return { saved: true };
+}
+
+/**
+ * Sign-out of the administrative area (`admin.`). GLOBAL on purpose: it ends every session of the owner account on every
+ * device, exactly as before Stage A. It needs no permission check (signing out is always allowed) and the organization
+ * panel never uses it. Only this module may import `endAllSessions` (ESLint).
+ */
+export async function signOutPlatform(): Promise<void> {
+  const supabase = await createClient();
+  await endAllSessions(supabase);
+  redirect("/auth/login");
 }

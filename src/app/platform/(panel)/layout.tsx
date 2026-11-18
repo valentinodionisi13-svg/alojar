@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { NavLinks, type NavItem } from "@/components/nav-links";
 import { Logo } from "@/components/logo";
 import { requirePlatformOwner } from "@/lib/auth/context";
-import { signOut } from "@/modules/auth";
+import { signOutPlatform } from "@/modules/platform";
 
 // Every screen depends on the signed-in session, so none has a static shell to validate.
 export const instant = false;
@@ -22,7 +22,7 @@ export default async function PlatformLayout({ children }: { children: ReactNode
       <nav aria-label={t("menu")} className="glass-dark flex flex-1 basis-44 flex-col gap-0.5 rounded-[28px] px-4 py-6 md:max-w-60">
         <Logo className="px-4 pb-6 text-white" />
         <NavLinks items={items} />
-        <form action={signOut} className="mt-auto pt-6">
+        <form action={signOutPlatform} className="mt-auto pt-6">
           <button type="submit" className="flex min-h-11 w-full items-center rounded-full px-4 text-[15px] text-white/80 hover:bg-white/15">{t("signOut")}</button>
         </form>
       </nav>

@@ -1,20 +1,26 @@
 import type { ReactNode } from "react";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { NavLinks, type NavItem } from "@/components/nav-links";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme/theme";
 import { cookies } from "next/headers";
 import { Logo } from "@/components/logo";
-import { getMemberContext } from "@/lib/auth/context";
-import { signOut } from "@/modules/auth";
+import { resolveMemberContext } from "@/lib/auth/context";
+import { NoOrganizationScreen, PanelUnavailableScreen, resolvePanelAccess, signOutPanel } from "@/modules/auth";
 
 // Every screen depends on the signed-in session, so none has a static shell to validate.
 export const instant = false;
 
 export default async function PanelLayout({ children }: { children: ReactNode }) {
-  const context = await getMemberContext();
-  if (!context) notFound();
+  // One lookup tells apart: member / nobody signed in / signed in without organization / the lookup itself failed.
+  const resolution = await resolveMemberContext();
+  const access = resolvePanelAccess(resolution.status);
+  if (access === "sign_in") redirect("/auth/login");
+  if (resolution.status === "no_membership") return <NoOrganizationScreen email={resolution.email} />;
+  if (resolution.status === "error") return <PanelUnavailableScreen reference={resolution.reference} />;
+  if (resolution.status !== "member") redirect("/auth/login");
+  const { context } = resolution;
   const t = await getTranslations("nav");
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
 
@@ -42,7 +48,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
             label={t("theme.label")}
             labels={{ light: t("theme.light"), dark: t("theme.dark"), auto: t("theme.auto") }}
           />
-          <form action={signOut}>
+          <form action={signOutPanel}>
             <button type="submit" className="flex min-h-11 w-full cursor-pointer items-center rounded-full px-4 text-[15px] text-white/75 hover:bg-white/10">
               {t("signOut")}
             </button>
