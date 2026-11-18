@@ -8,6 +8,7 @@ Read `docs/modules/<module>.md` before touching a module, and `AGENTS.md` before
 ## Stack
 Next.js 16 (App Router, Cache Components, `src/proxy.ts`) · strict TypeScript · Supabase (Postgres, Auth, Storage)
 Tailwind · next-intl · Vercel · Zod · Vitest · SQL tests. Later phases: shadcn/ui, Mercado Pago, Resend, Playwright.
+Runtime: **Node 26** is the project standard (ADR 0026): `engines.node` is `26.x` in `package.json`, CI uses `node-version: 26`, and Vercel is set to `26.x`.
 
 ## Non-negotiable rules
 1. Every business table has `organization_id`, RLS enabled and a leak test.

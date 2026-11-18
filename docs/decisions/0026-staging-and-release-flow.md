@@ -54,6 +54,11 @@ decida otra cosa.
    `--db-url` and `migration repair`; it does not (and cannot) block a command someone types by hand. `supabase/.temp` is git-ignored.
 6. **Production migrations stay manual**, one at a time, with the owner's approval (rule 20).
    The promotion of code does not apply migrations.
+7. **Node 26 is the standard runtime** (added 2026-11-18, M1 stage 1). `package.json` declares `engines.node: "26.x"`, CI
+   (`checks` and `e2e`) uses `node-version: 26`, and the Vercel project is already set to `26.x`, so CI tests the version
+   production runs. `scripts/ci-workflow.test.ts` fails if CI drifts from it. Not part of this stage: `@types/node`,
+   `package-lock.json`, and any Vercel or Supabase setting. The project has not yet been run on Node 26 in CI;
+   that is verified when the workflow first runs on GitHub.
 
 ## Known limits (accepted, not solved)
 
